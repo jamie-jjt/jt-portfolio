@@ -26,3 +26,8 @@ dist-ssr
 # Vercel
 .vercel
 .env*
+
+# Agent working files: reports, screenshots, verification harnesses
+.agents/
+scripts/*
+!scripts/fetch-fonts.mjs
