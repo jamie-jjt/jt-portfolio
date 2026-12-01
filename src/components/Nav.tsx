@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useScroll, useSpring } from 'motion/react';
+import { Glyph } from './Glyph';
 
 const chapters = [
   ['About', 'about'],
@@ -56,7 +57,8 @@ export default function Nav() {
           </a>
         ))}
         <a className="nav-cta" href="#contact">
-          Let’s talk <span>↗</span>
+          Let’s talk
+          <Glyph name="arrow" size={14} />
         </a>
       </nav>
       <button

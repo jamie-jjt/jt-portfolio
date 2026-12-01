@@ -10,13 +10,59 @@ import {
   type MotionValue,
 } from 'motion/react';
 
+/**
+ * Lenis, plus correct anchor behaviour on top of it.
+ *
+ * Native `scroll-behavior: smooth` and Lenis fight each other, so the global
+ * rule is gone and in-page links are routed through Lenis instead. That lets us
+ * do the three things the browser would otherwise have done for us: offset for
+ * the fixed header, push a history entry, and move keyboard focus to the
+ * destination so the next Tab continues from where the eye is.
+ *
+ * With Reduced Motion on, Lenis is never constructed and the browser's own
+ * instant anchor jump plus `scroll-padding-top` handles everything.
+ */
 export function SmoothScroll({ children }: { children: ReactNode }) {
   const reduceMotion = useReducedMotion();
 
   useEffect(() => {
     if (reduceMotion) return;
+
     const lenis = new Lenis({ autoRaf: true, duration: 1.05, smoothWheel: true });
-    return () => lenis.destroy();
+
+    const headerOffset = () =>
+      document.querySelector('.site-header')?.getBoundingClientRect().height ?? 78;
+
+    const onClick = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button !== 0) return;
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
+      const anchor = (event.target as Element | null)?.closest?.('a[href^="#"]');
+      if (!(anchor instanceof HTMLAnchorElement)) return;
+
+      const id = decodeURIComponent(anchor.hash.slice(1));
+      const target = id ? document.getElementById(id) : null;
+      if (!target) return;
+
+      event.preventDefault();
+      lenis.scrollTo(target, {
+        offset: -headerOffset() - 8,
+        duration: 1.1,
+        onComplete: () => {
+          if (window.location.hash !== `#${id}`) {
+            window.history.pushState(null, '', `#${id}`);
+          }
+          if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+          target.focus({ preventScroll: true });
+        },
+      });
+    };
+
+    document.addEventListener('click', onClick);
+    return () => {
+      document.removeEventListener('click', onClick);
+      lenis.destroy();
+    };
   }, [reduceMotion]);
 
   return children;
@@ -33,8 +79,8 @@ function ScrollWord({
   start: number;
   end: number;
 }) {
-  const opacity = useTransform(progress, [start, end], [0.14, 1]);
-  const y = useTransform(progress, [start, end], ['0.38em', '0em']);
+  const opacity = useTransform(progress, [start, end], [0.16, 1]);
+  const y = useTransform(progress, [start, end], ['0.3em', '0em']);
   return (
     <motion.span className="scroll-word" style={{ opacity, y }}>
       {word}&nbsp;
@@ -42,13 +88,28 @@ function ScrollWord({
   );
 }
 
+/**
+ * Narrative copy that resolves word by word with scroll position. Kept because
+ * it earns its place: the text is the content, and the effect paces reading
+ * rather than decorating it. Under Reduced Motion the words render at full
+ * opacity immediately — the paragraph is simply a paragraph.
+ */
 export function ScrollWords({ text, className = '' }: { text: string; className?: string }) {
   const ref = useRef<HTMLParagraphElement>(null);
+  const reduceMotion = useReducedMotion();
   const { scrollYProgress } = useScroll({
     target: ref,
-    offset: ['start 0.88', 'end 0.35'],
+    offset: ['start 0.88', 'end 0.42'],
   });
   const words = text.split(' ');
+
+  if (reduceMotion) {
+    return (
+      <p ref={ref} className={`scroll-words ${className}`}>
+        {text}
+      </p>
+    );
+  }
 
   return (
     <p ref={ref} className={`scroll-words ${className}`}>
@@ -131,25 +192,5 @@ export function MagneticLink({
     >
       {children}
     </motion.a>
-  );
-}
-
-const threadPath =
-  'M 1220 0 C 1250 500 920 620 930 1100 C 940 1550 230 1450 260 2100 C 285 2600 1130 2490 1090 3180 C 1060 3700 420 3640 450 4300 C 475 4860 1210 4770 1160 5480 C 1120 6070 230 5960 275 6700 C 310 7240 1120 7140 1080 7850 C 1040 8450 400 8430 430 9100 C 450 9500 1030 9570 1180 10000';
-
-export function BlueThread() {
-  const { scrollYProgress } = useScroll();
-  const smooth = useSpring(scrollYProgress, { stiffness: 85, damping: 24, mass: 0.45 });
-
-  return (
-    <svg
-      className="thread-canvas"
-      viewBox="0 0 1440 10000"
-      preserveAspectRatio="none"
-      aria-hidden="true"
-    >
-      <path className="thread-ghost" d={threadPath} />
-      <motion.path className="thread-live" d={threadPath} style={{ pathLength: smooth }} />
-    </svg>
   );
 }
