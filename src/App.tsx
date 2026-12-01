@@ -95,34 +95,61 @@ function Hero({ ready }: { ready: boolean }) {
   const inView = useInView(ref, { amount: 0.05 });
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end end'] });
 
+  /* ================================================================
+     THE HERO → ABOUT HANDOFF  (pass-2 defect fix)
+
+     What was wrong, measured rather than guessed. The hero was 190vh with a
+     100vh sticky stage, so its scroll range covered 90vh of travel, and
+     About's top could not enter the viewport until progress reached exactly
+     1.0. But the name was fully transparent at 0.88 and the shader field had
+     dropped to a 0.08 floor by 0.95, while a `clipPath` closed the stage to a
+     46% slit from 0.62 onward. The result, which the user screenshotted, was a
+     near-blank viewport with a faint band of leftover shader floating in the
+     middle of it. Not a pacing problem — an empty frame.
+
+     Three changes, and the reasoning for each:
+
+     1. ABOUT NOW RISES OVER THE HERO. `--hero-overlap` pulls the About
+        section up by 44vh with a negative margin, so its masthead begins
+        entering at progress 0.12 and it owns the bottom 44% of the screen by
+        1.0. The handoff is now a physical one: an opaque plate sliding over
+        the one beneath it. This is why the gap cannot come back — the only
+        thing that removes hero content from the screen is content arriving
+        over it.
+
+     2. THE STAGE CLIP IS GONE. With About doing the covering, closing the
+        stage to a slit was redundant, and it was the direct cause of the
+        "faint bands" artifact. One owner, one job.
+
+     3. NOTHING FADES TO NOTHING. The name dims to 0.45 and gets covered
+        rather than vanishing; the field holds at 0.3 instead of a 0.08 smear;
+        the meta row never fades at all, so the band above About's edge always
+        has something in it. Fades now finish *while* the incoming edge is
+        passing over them, not half a screen early.
+     ================================================================ */
+
   // The two name rows diverge as you leave, which is the same convergence
   // language as the rest of the page played in reverse.
-  const rowAX = useTransform(scrollYProgress, [0, 0.82], ['0vw', '-10vw']);
-  const rowBX = useTransform(scrollYProgress, [0, 0.82], ['0vw', '8vw']);
-  const nameScale = useTransform(scrollYProgress, [0, 0.82], [1, 0.86]);
-  const nameOpacity = useTransform(scrollYProgress, [0.52, 0.88], [1, 0]);
-  const ledeOpacity = useTransform(scrollYProgress, [0.06, 0.32], [1, 0]);
-  const ledeY = useTransform(scrollYProgress, [0.06, 0.32], [0, -44]);
-  const entryY = useTransform(scrollYProgress, [0, 0.4], ['0%', '150%']);
-  const fieldScale = useTransform(scrollYProgress, [0, 1], [1, 1.2]);
-  const fieldOpacity = useTransform(scrollYProgress, [0.5, 0.95], [1, 0.08]);
-  // The stage shuts back down to the slit it opened from, and About opens out
-  // of that same slit. One continuous aperture across the section boundary.
-  const stageClip = useTransform(
-    scrollYProgress,
-    [0.62, 1],
-    ['inset(0% 0% 0% 0%)', 'inset(46% 0% 46% 0%)'],
-  );
+  const rowAX = useTransform(scrollYProgress, [0, 1], ['0vw', '-9vw']);
+  const rowBX = useTransform(scrollYProgress, [0, 1], ['0vw', '7vw']);
+  const nameScale = useTransform(scrollYProgress, [0, 1], [1, 0.9]);
+  // Dims, never disappears: About's edge is what takes it off the screen.
+  const nameOpacity = useTransform(scrollYProgress, [0.58, 1], [1, 0.45]);
+  // Clears as About's edge reaches it, around progress 0.7.
+  const ledeOpacity = useTransform(scrollYProgress, [0.3, 0.72], [1, 0]);
+  const ledeY = useTransform(scrollYProgress, [0.3, 0.72], [0, -38]);
+  // The entry plate sits at the very bottom, so it tucks under the incoming
+  // edge rather than being cut through the middle of its arrow track.
+  const entryY = useTransform(scrollYProgress, [0, 0.34], ['0%', '72%']);
+  const entryOpacity = useTransform(scrollYProgress, [0.16, 0.34], [1, 0]);
+  const fieldScale = useTransform(scrollYProgress, [0, 1], [1, 1.16]);
+  const fieldOpacity = useTransform(scrollYProgress, [0.5, 1], [1, 0.3]);
 
   const shaderIdle = reduceMotion || !inView || !pageVisible;
 
   return (
     <section id="home" className="hero" ref={ref}>
-      {/* Two clips, two owners, deliberately on different elements: the stage
-          owns the scroll-linked close, the inner layer owns the one-shot
-          entrance. Sharing one property between a scroll value and an animation
-          is the classic way to get a fight nobody wins. */}
-      <motion.div className="hero-stage" style={reduceMotion ? undefined : { clipPath: stageClip }}>
+      <div className="hero-stage">
         <motion.div
           className="hero-open"
           data-revealed={ready || reduceMotion ? 'true' : 'false'}
@@ -130,7 +157,7 @@ function Hero({ ready }: { ready: boolean }) {
           animate={
             ready ? (reduceMotion ? { opacity: 1 } : { clipPath: 'inset(0% 0% 0% 0%)' }) : undefined
           }
-          transition={{ duration: reduceMotion ? 0.3 : 1.15, ease: ease.aperture }}
+          transition={{ duration: reduceMotion ? 0.3 : 0.92, ease: ease.aperture }}
         >
         <motion.div
           className="hero-field"
@@ -163,7 +190,7 @@ function Hero({ ready }: { ready: boolean }) {
           className="hero-meta"
           initial={{ opacity: 0 }}
           animate={ready ? { opacity: 1 } : undefined}
-          transition={{ duration: dur.base, delay: 0.5 }}
+          transition={{ duration: dur.base, delay: 0.3 }}
         >
           <p><span>Role</span>Solutions Engineer · Presales · Developer</p>
           <p><span>Based</span>Cainta, Rizal, PH · GMT+08:00</p>
@@ -177,19 +204,36 @@ function Hero({ ready }: { ready: boolean }) {
             still matters for the brand, so it stays — in the register voice
             the rest of the site uses for metadata, which is what it is. */}
         <motion.div className="hero-name" style={{ scale: nameScale, opacity: nameOpacity }}>
+          {/* The hero keeps the slow 0.95s rise — it is the one entrance on
+              the page that should be allowed to take its time. Everything
+              around it was pulled forward: the old schedule ran the last
+              element in at 0.95s on top of a 1.15s stage opening, so the first
+              screen took about 1.9s to finish arriving after a preloader that
+              itself always burned 1.45s. The subject lands first now and the
+              annotations snap in behind it. */}
           <h1>
             <motion.span className="hero-row" style={{ x: rowAX }}>
-              <MaskLines trigger={ready} delay={0.1} lines={[<span key="a">Jeremie</span>]} />
+              <MaskLines
+                trigger={ready}
+                delay={0.06}
+                duration={0.95}
+                lines={[<span key="a">Jeremie</span>]}
+              />
             </motion.span>
             <motion.span className="hero-row hero-row-offset" style={{ x: rowBX }}>
-              <MaskLines trigger={ready} delay={0.22} lines={[<span key="b">Teus</span>]} />
+              <MaskLines
+                trigger={ready}
+                delay={0.17}
+                duration={0.95}
+                lines={[<span key="b">Teus</span>]}
+              />
             </motion.span>
           </h1>
           <motion.p
             className="hero-alias"
             initial={{ opacity: 0 }}
             animate={ready ? { opacity: 1 } : undefined}
-            transition={{ duration: dur.base, delay: 0.86 }}
+            transition={{ duration: dur.base, delay: 0.58 }}
           >
             {/* drawn, not typed: JetBrains Mono has no glyph for an arrow
                 like U+21B3 and rendered it as tofu */}
@@ -221,13 +265,13 @@ function Hero({ ready }: { ready: boolean }) {
             aria-hidden="true"
             initial={{ scaleX: 0 }}
             animate={ready ? { scaleX: 1 } : undefined}
-            transition={{ duration: dur.slow, delay: 0.62, ease: ease.aperture }}
+            transition={{ duration: dur.slow, delay: 0.38, ease: ease.aperture }}
           />
           <span className="hero-lede-register">00 / Positioning</span>
           <motion.p
             initial={{ opacity: 0 }}
             animate={ready ? { opacity: 1 } : undefined}
-            transition={{ duration: dur.slow, delay: 0.72 }}
+            transition={{ duration: dur.base, delay: 0.46 }}
           >
             I turn business objectives into <strong>cloud, data and AI solutions</strong> — and{' '}
             <em>I build them too.</em> From discovery and scoping to the demo that closes the
@@ -239,13 +283,15 @@ function Hero({ ready }: { ready: boolean }) {
           </div>
         </motion.div>
 
+        {/* Entrance owns opacity on the outer element, the scroll-out owns y
+            and opacity on the inner one. Two owners never share a property. */}
         <motion.div
           className="hero-entry"
-          style={{ y: entryY }}
           initial={{ opacity: 0 }}
           animate={ready ? { opacity: 1 } : undefined}
-          transition={{ duration: dur.base, delay: 0.95 }}
+          transition={{ duration: dur.base, delay: 0.62 }}
         >
+          <motion.div style={{ y: entryY, opacity: entryOpacity }}>
           <PlateLink
             href="#work"
             index="Next / 03 — Selected work"
@@ -257,9 +303,10 @@ function Hero({ ready }: { ready: boolean }) {
               </>
             }
           />
+          </motion.div>
         </motion.div>
         </motion.div>
-      </motion.div>
+      </div>
     </section>
   );
 }

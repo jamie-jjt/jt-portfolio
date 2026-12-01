@@ -109,6 +109,8 @@ type MaskLinesProps = {
   /** pass a boolean to drive the reveal externally (the hero gates on preload) */
   trigger?: boolean;
   amount?: number;
+  /** per-line rise duration in seconds; defaults to dur.slow */
+  duration?: number;
 };
 
 /**
@@ -122,6 +124,7 @@ export function MaskLines({
   step = stagger.panel,
   trigger,
   amount = 0.35,
+  duration = dur.slow,
 }: MaskLinesProps) {
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once: true, amount });
@@ -146,7 +149,7 @@ export function MaskLines({
   };
   const line: Variants = {
     hidden: { y: '118%' },
-    shown: { y: '0%', transition: { duration: dur.slow, ease: ease.settle } },
+    shown: { y: '0%', transition: { duration, ease: ease.settle } },
   };
 
   return (
