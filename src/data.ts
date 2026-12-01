@@ -35,6 +35,12 @@ export const services = [
       'Annual business and go-to-market planning — partner strategy, enablement initiatives, and supporting KPIs.',
     tags: ['GTM Strategy', 'Partner Strategy', 'KPIs'],
   },
+  {
+    title: 'Software Development & Engineering',
+    description:
+      'Designing and building the solution end to end, across front end, APIs and cloud, from the first ticket to production.',
+    tags: ['Full-Stack Engineering', 'APIs & Integration', 'Cloud Delivery'],
+  },
 ] as const;
 
 export const workFeatures = [

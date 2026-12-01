@@ -9,6 +9,7 @@ import {
 } from 'motion/react';
 import Nav from './components/Nav';
 import Preloader from './components/Preloader';
+import WaterCursor from './components/WaterCursor';
 import { ScrollWords, SmoothScroll } from './components/motion';
 import {
   Aperture,
@@ -30,14 +31,13 @@ import {
 } from './components/plates';
 import {
   CAPABILITY_VIEWBOX,
-  SERVICE_VIEWBOX,
   WORK_VIEWBOX,
   capabilityPlates,
-  methodDiagram,
-  serviceSchematics,
   workBlueprint,
 } from './components/plate-data';
+import { ServiceVisual } from './components/ServiceVisuals';
 import { SkillGraph } from './components/SkillGraph';
+import { MethodStage } from './components/MethodStage';
 import {
   capabilities,
   certifications,
@@ -51,12 +51,12 @@ import {
 
 /* The shader is the heaviest thing on the page, so it is not in the initial
    bundle. The preloader covers its arrival. */
-const MeshGradient = lazy(() =>
-  import('@paper-design/shaders-react').then((module) => ({ default: module.MeshGradient })),
-);
+const HeroWater = lazy(() => import('./components/HeroWater'));
+
+const HERO_COLORS = ['#F7FBFF', '#DCEEFF', '#0067FF', '#0757D9', '#A9D6FF'];
 
 /** One icon per service, in data order. */
-const SERVICE_GLYPHS: GlyphName[] = ['scope', 'map', 'demo', 'enable', 'bom', 'gtm'];
+const SERVICE_GLYPHS: GlyphName[] = ['scope', 'map', 'demo', 'enable', 'bom', 'gtm', 'build'];
 const CAPABILITY_GLYPHS: GlyphName[] = ['convert', 'dial', 'track', 'chart', 'cart', 'loop', 'queue'];
 const JOURNEY_GLYPHS: GlyphName[] = ['signal', 'terminal', 'shield'];
 const CONTACT_GLYPHS: GlyphName[] = ['mail', 'phone', 'profile', 'pin'];
@@ -146,6 +146,7 @@ function Hero({ ready }: { ready: boolean }) {
   const fieldOpacity = useTransform(scrollYProgress, [0.5, 1], [1, 0.3]);
 
   const shaderIdle = reduceMotion || !inView || !pageVisible;
+  const contentRef = useRef<HTMLDivElement>(null);
 
   return (
     <section id="home" className="hero" ref={ref}>
@@ -165,10 +166,9 @@ function Hero({ ready }: { ready: boolean }) {
           aria-hidden="true"
         >
           <Suspense fallback={null}>
-            <MeshGradient
-              width="100%"
-              height="100%"
-              colors={['#F7FBFF', '#DCEEFF', '#0067FF', '#0757D9', '#A9D6FF']}
+            <HeroWater
+              interactive={!reduceMotion && inView && pageVisible}
+              colors={HERO_COLORS}
               distortion={0.78}
               swirl={0.32}
               grainMixer={0.14}
@@ -176,10 +176,14 @@ function Hero({ ready }: { ready: boolean }) {
               speed={shaderIdle ? 0 : 0.18}
               scale={1.1}
               maxPixelCount={900000}
+              contentRef={contentRef}
             />
           </Suspense>
         </motion.div>
 
+        {/* Everything above the field refracts with the water: HeroWater puts
+            a displacement filter on this layer only while ripples are alive. */}
+        <div className="hero-content" ref={contentRef}>
         {/* Guide lines sit on the real column positions rather than tiling a
             wallpaper grid, so the structure of the composition is visible. */}
         <div className="hero-guides" aria-hidden="true">
@@ -305,6 +309,7 @@ function Hero({ ready }: { ready: boolean }) {
           />
           </motion.div>
         </motion.div>
+        </div>
         </motion.div>
       </div>
     </section>
@@ -314,27 +319,6 @@ function Hero({ ready }: { ready: boolean }) {
 /* ================================================================== */
 /* 01 / About                                                          */
 /* ================================================================== */
-
-const METHOD: { glyph: GlyphName; step: string; title: string; body: string }[] = [
-  {
-    glyph: 'inbound',
-    step: 'A',
-    title: 'Listen',
-    body: 'Sit in the discovery call and hear the business outcome underneath the feature request.',
-  },
-  {
-    glyph: 'convert',
-    step: 'B',
-    title: 'Translate',
-    body: 'Turn that outcome into an architecture, a scope and a number somebody can sign off.',
-  },
-  {
-    glyph: 'build',
-    step: 'C',
-    title: 'Build',
-    body: 'Stay on past the handover and ship the thing — frontend, API, cloud and all.',
-  },
-];
 
 const EVIDENCE: { figure: string; label: string; note: string }[] = [
   { figure: '40+', label: 'Enablement sessions', note: 'Technical, sales and industry' },
@@ -379,28 +363,7 @@ function About() {
         </div>
       </div>
 
-      <div className="method">
-        <div className="method-register">
-          <span>How I work</span>
-          <span className="method-rule" aria-hidden="true" />
-          <span>Three moves, in order</span>
-        </div>
-        <Aperture mode="shutter" className="method-plate-wrap" amount={0.3}>
-          <Plate shapes={methodDiagram} viewBox="0 0 900 180" className="method-plate" pulse />
-        </Aperture>
-        <Converge className="method-stations" step={0.09}>
-          {METHOD.map((move, index) => (
-            <ConvergeItem key={move.title} index={index} count={METHOD.length} axis="x">
-              <article className="method-station">
-                <span className="method-step">{move.step}</span>
-                <Glyph name={move.glyph} size={38} />
-                <h3>{move.title}</h3>
-                <p>{move.body}</p>
-              </article>
-            </ConvergeItem>
-          ))}
-        </Converge>
-      </div>
+      <MethodStage />
 
       <Converge className="evidence" step={0.07}>
         {EVIDENCE.map((item, index) => (
@@ -476,14 +439,9 @@ function Services() {
               ))}
             </ul>
             <div className="console-schematic">
-              <Plate
-                shapes={serviceSchematics[active]}
-                viewBox={SERVICE_VIEWBOX}
-                replayKey={active}
-                pulse
-              />
+              <ServiceVisual index={active} />
               <span className="console-schematic-caption">
-                Fig. 02.{String(active + 1).padStart(2, '0')} — delivery schematic
+                Fig. 02.{String(active + 1).padStart(2, '0')} — illustrative session
               </span>
             </div>
           </Swap>
@@ -1083,6 +1041,7 @@ function App() {
       <a className="skip-link" href="#about">
         Skip to content
       </a>
+      <WaterCursor />
       <Nav />
       <main>
         <Hero ready={ready} />
