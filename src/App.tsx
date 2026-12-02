@@ -24,7 +24,6 @@ import {
 import { dur, ease, parseMetrics, prefetchAnime, useTabRail } from './components/kinetics';
 import { Glyph, type GlyphName } from './components/Glyph';
 import {
-  CredentialSeal,
   IdentityPlate,
   Plate,
 } from './components/plates';
@@ -36,6 +35,7 @@ import {
 } from './components/plate-data';
 import { ServiceVisual } from './components/ServiceVisuals';
 import { SkillRack } from './components/SkillRack';
+import { CredentialWallet } from './components/CredentialWallet';
 import { MethodStage } from './components/MethodStage';
 import { Contact } from './components/ContactSection';
 import {
@@ -58,13 +58,6 @@ const HERO_COLORS = ['#F7FBFF', '#DCEEFF', '#0067FF', '#0757D9', '#A9D6FF'];
 const SERVICE_GLYPHS: GlyphName[] = ['scope', 'map', 'demo', 'enable', 'bom', 'gtm', 'build'];
 const CAPABILITY_GLYPHS: GlyphName[] = ['convert', 'dial', 'track', 'chart', 'cart', 'loop', 'queue'];
 const JOURNEY_GLYPHS: GlyphName[] = ['signal', 'terminal', 'shield'];
-
-/** Issuer seals use initials, never a reproduced logo. */
-const ISSUER_MARKS: Record<string, string> = {
-  'Amazon Web Services': 'AWS',
-  'VAST Data': 'VAST',
-  SAS: 'SAS',
-};
 
 /**
  * Keeps expensive always-on visuals (the shader) idle whenever they cannot be
@@ -871,67 +864,42 @@ function Skills() {
 
 function Certifications() {
   const ref = useRef<HTMLElement>(null);
-  const [hovered, setHovered] = useState<number | null>(null);
 
   return (
     <section id="certifications" className="chapter certifications-section" ref={ref}>
       <Rail targetRef={ref} />
-      <PlateHead
-        number="07"
-        label="Credentials"
-        plate="Plate 07"
-        title={[<>Backed by</>, <><em>verified credentials.</em></>]}
-      />
+      <div className="cred-layout">
+        <div className="cred-lead">
+          <PlateHead
+            number="07"
+            label="Credentials"
+            plate="Plate 07"
+            title={[<>Backed by</>, <><em>verified credentials.</em></>]}
+          />
+          <p className="cred-intro">
+            {certifications.length} credentials across cloud, data and AI. Pick a card to pull it
+            out of the stack.
+          </p>
 
-      <Converge className="seal-grid" step={0.075}>
-        {certifications.map((certification, index) => (
-          <ConvergeItem
-            key={certification.name}
-            index={index}
-            count={certifications.length}
-            axis="x"
-            distance={54}
-          >
-            {/* Pointer-only on purpose: the seal mechanism is decorative and
-                every fact it decorates is already plain text below it, so
-                adding a tab stop here would cost keyboard users a keypress and
-                give them nothing. */}
-            <article
-              className="seal-cell"
-              onPointerEnter={() => setHovered(index)}
-              onPointerLeave={() => setHovered(null)}
-            >
-              <CredentialSeal
-                initials={ISSUER_MARKS[certification.issuer] ?? certification.issuer.slice(0, 4)}
-                serial={`C-${String(index + 1).padStart(2, '0')}`}
-                active={hovered === index}
-              />
-              <h3>{certification.name}</h3>
-              <p>{certification.issuer}</p>
-              <span className="seal-verified">
-                <Glyph name="check" size={16} active={hovered === index} />
-                Verified
-              </span>
-            </article>
-          </ConvergeItem>
-        ))}
-      </Converge>
-
-      <div className="training">
-        <div className="training-register">
-          <span>Also trained in</span>
-          <span className="training-rule" aria-hidden="true" />
+          <div className="training">
+            <div className="training-register">
+              <span>Also trained in</span>
+              <span className="training-rule" aria-hidden="true" />
+            </div>
+            <Converge className="training-row" step={0.05}>
+              {training.map((item, index) => (
+                <ConvergeItem key={item} index={index} count={training.length} axis="x" distance={28}>
+                  <span className="training-ticket">
+                    <i aria-hidden="true" />
+                    {item}
+                  </span>
+                </ConvergeItem>
+              ))}
+            </Converge>
+          </div>
         </div>
-        <Converge className="training-row" step={0.05}>
-          {training.map((item, index) => (
-            <ConvergeItem key={item} index={index} count={training.length} axis="x" distance={28}>
-              <span className="training-ticket">
-                <i aria-hidden="true" />
-                {item}
-              </span>
-            </ConvergeItem>
-          ))}
-        </Converge>
+
+        <CredentialWallet items={certifications} />
       </div>
     </section>
   );
