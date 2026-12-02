@@ -709,9 +709,6 @@ main, footer { position: relative; z-index: 2; }
 .work-intro > .work-intro-cue { grid-column: 1 / -1; margin-top: 28px; color: #8fc7ff; font: 450 10px var(--mono); letter-spacing: .12em; text-transform: uppercase; }
 .work-sticky { position: sticky; top: 0; height: 100vh; min-height: 640px; overflow: hidden; background: var(--ink); }
 .work-sticky::before { content: ''; position: absolute; inset: 0; opacity: .2; background-image: linear-gradient(rgba(169,214,255,.14) 1px, transparent 1px), linear-gradient(90deg, rgba(169,214,255,.14) 1px, transparent 1px); background-size: 76px 76px; }
-.work-topline { position: absolute; z-index: 3; top: 34px; left: var(--chapter-x); right: var(--chapter-x); display: grid; grid-template-columns: 1fr 2fr 1fr; gap: var(--s5); font: 450 10px var(--mono); letter-spacing: .14em; text-transform: uppercase; }
-.work-topline-title { text-align: center; color: var(--sky); }
-.work-topline span:last-child { text-align: right; color: var(--sky); font-variant-numeric: tabular-nums; }
 .work-progress { position: absolute; z-index: 3; top: 66px; left: var(--chapter-x); right: var(--chapter-x); height: 1px; background: rgba(255,255,255,.18); }
 .work-progress i { display: block; height: 2px; background: #5eb0ff; box-shadow: 0 0 12px rgba(94,176,255,.8); }
 /* 1px scroll waypoints; the rail links target these. */
@@ -740,8 +737,17 @@ main, footer { position: relative; z-index: 2; }
 .tr-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 22px; }
 .tr-tools > span { margin-right: 4px; color: rgba(255,255,255,.45); font: 500 9px var(--mono); letter-spacing: .14em; text-transform: uppercase; }
 .tr-tools i { padding: 5px 11px; border: 1px solid rgba(255,255,255,.2); border-radius: 999px; color: #cfe6ff; font: 500 11.5px var(--body); font-style: normal; }
-.tr-copy .tr-role { margin-top: 26px; color: rgba(255,255,255,.5); font: 450 9.5px/1.6 var(--mono); letter-spacing: .12em; text-transform: uppercase; }
-
+/* "my part" toggle: marks what I built on the open step of the card */
+.tr-hands { display: inline-flex; align-items: center; gap: 8px; margin-left: 6px; padding: 5px 12px 5px 7px; border: 1px dashed rgba(255,186,73,.55); border-radius: 999px; background: transparent; color: #ffd38a; font: 500 10px var(--mono); letter-spacing: .1em; text-transform: uppercase; cursor: pointer; transition: background .25s, border-color .25s, color .25s; }
+.tr-hands i { position: relative; width: 26px; height: 14px; border-radius: 999px; background: rgba(255,255,255,.18); transition: background .25s; }
+.tr-hands i::after { content: ''; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: #fff; transition: transform .25s var(--ease-settle); }
+.tr-hands[aria-pressed='true'] { border-style: solid; border-color: var(--pop); background: rgba(255,170,0,.12); color: #fff; }
+.tr-hands[aria-pressed='true'] i { background: var(--pop); }
+.tr-hands[aria-pressed='true'] i::after { transform: translateX(12px); }
+.tr-hands:hover { border-color: var(--pop); }
+.tr-hands:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.tr-card[data-hands='true'] .tr-step[data-state='open'] .tr-step-head span { color: #a35f00; }
+.tr-card[data-hands='true'] .tr-step[data-state='open'] .tr-step-inner { margin: 0 12px 12px; padding-inline: 38px 8px; border-radius: 8px; outline: 1.5px dashed rgba(230,140,0,.8); outline-offset: -1px; background: rgba(255,170,0,.08); transition: background .3s; }
 .tr-stage { position: relative; display: grid; place-items: center; height: 100%; min-height: 0; }
 .tr-swarm { position: absolute; inset: 2% 0; display: grid; grid-template-columns: repeat(12, 1fr); align-content: center; gap: 8px; pointer-events: none; }
 .tr-swarm i { height: 28px; border-radius: 4px; background: rgba(94,176,255,.13); box-shadow: inset 0 0 0 1px rgba(94,176,255,.24); opacity: 0; transform: scale(.5); transition: opacity .3s, transform .4s cubic-bezier(.2,.9,.3,1); }
@@ -812,17 +818,14 @@ main, footer { position: relative; z-index: 2; }
   .tr-step-inner { padding-bottom: 12px; }
 }
 @media (max-width: 900px) {
-  .work-topline { grid-template-columns: 1fr auto; }
-  .work-topline-title { display: none; }
   .tr-rail a b { display: none; }
   .tr-rail a { justify-content: center; }
   .tr-body { grid-template-columns: 1fr; align-content: start; gap: 22px; padding-top: 148px; }
   .tr-copy h3 { margin: 12px 0; font-size: clamp(2rem, 8vw, 3rem); }
   .tr-copy > p { font-size: 13.5px; line-height: 1.55; }
   .tr-tools { margin-top: 14px; }
-  .tr-copy .tr-role { display: none; }
   .tr-figure { margin: 10px 0 12px; font-size: clamp(4rem, 20vw, 6rem); }
-  .tr-stage { height: auto; }
+  .tr-stage { height: auto; place-items: start center; }
   .tr-card { width: 100%; }
   .tr-step-head { padding: 9px 16px; font-size: 12px; }
   .tr-step-inner { padding: 0 16px 12px 46px; }
@@ -1568,9 +1571,6 @@ main, footer { position: relative; z-index: 2; }
    08 / Contact
    ================================================================== */
 
-.iris { width: 100%; height: auto; }
-.iris-blade { fill: rgba(255,255,255,.055); stroke: rgba(255,255,255,.4); stroke-width: 1; }
-.iris-ring { fill: none; stroke: rgba(255,255,255,.3); stroke-width: 1; }
 .contact-section { position: relative; z-index: 5; min-height: 100vh; padding: clamp(86px, 11vh, 140px) var(--chapter-x) clamp(24px, 3vh, 34px); overflow: hidden; color: white; background: radial-gradient(ellipse 62% 58% at 80% 34%, #10346f 0%, transparent 72%), var(--ink); }
 .contact-section::before { content: ''; position: absolute; inset: 0; opacity: .2; background-image: linear-gradient(rgba(169, 214, 255, .14) 1px, transparent 1px), linear-gradient(90deg, rgba(169, 214, 255, .14) 1px, transparent 1px); background-size: 76px 76px; }
 .contact-inner { position: relative; z-index: 2; }
@@ -1730,7 +1730,6 @@ a.contact-row:hover, a.contact-row:focus-visible { color: var(--pop); }
   .work-intro > p { font-size: 14.5px; }
   .work-intro-meta { grid-template-columns: 1fr; gap: 14px; margin-top: 12px; }
   .work-sticky { min-height: 600px; }
-  .work-topline { top: 18px; font-size: 9px; }
   .work-progress { top: 46px; }
   .tr-rail { top: 80px; gap: 4px; }
   .tr-rail a { padding-top: 8px; }
@@ -2110,3 +2109,13 @@ html:not(.has-water-cursor) .water-focus { display: none; }
     radial-gradient(circle at 0% 100%, transparent calc(var(--seam-r) - .5px), var(--seam-behind) var(--seam-r)) left top / var(--seam-r) var(--seam-r) no-repeat;
 }
 @media print { .seam { display: none; } }
+
+/* ==================================================================
+   Long nav jumps: a shutter closes on the centre line, names the
+   destination, and lifts once the page has jumped (see motion.tsx).
+   ================================================================== */
+.jump-veil { position: fixed; z-index: 45; inset: 0; display: grid; place-items: center; visibility: hidden; clip-path: inset(50% 0 50% 0); background: var(--ink); pointer-events: none; }
+.jump-veil[data-on='true'] { visibility: visible; pointer-events: auto; }
+.jump-veil span { color: var(--sky); font: 500 11px var(--mono); letter-spacing: .2em; text-transform: uppercase; opacity: 0; transform: translateY(6px); transition: opacity .2s, transform .3s var(--ease-settle); }
+.jump-veil[data-on='true'] span { opacity: 1; transform: none; transition-delay: .18s; }
+.jump-veil span::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 12px; border-radius: 50%; background: var(--pop); vertical-align: 1px; }

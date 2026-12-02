@@ -38,7 +38,7 @@ export default function Nav() {
   return (
     <header className="site-header">
       <motion.div className="header-progress" style={{ scaleX }} />
-      <a className="brand" href="#home" aria-label="Jamie Teus, back to top">
+      <a className="brand" href="#home" aria-label="Jamie Teus, back to top" data-jump-label="00 / Introduction">
         <svg className="brand-mark" viewBox="0 0 46 34" aria-hidden="true">
           <path d="M3 3h18v18c0 7-4 10-11 10H4v-7h5c3 0 4-1 4-4V10H3V3Z" />
           <path d="M23 3h20v7h-6v21h-8V10h-6V3Z" />
@@ -51,12 +51,17 @@ export default function Nav() {
         <strong>{active === 'home' ? 'Introduction' : chapters.find(([, id]) => id === active)?.[0] ?? active}</strong>
       </div>
       <nav className="desktop-nav" aria-label="Main navigation">
-        {chapters.slice(0, 4).map(([label, id]) => (
-          <a key={id} href={`#${id}`} className={active === id ? 'active' : ''}>
+        {chapters.slice(0, 4).map(([label, id], index) => (
+          <a
+            key={id}
+            href={`#${id}`}
+            className={active === id ? 'active' : ''}
+            data-jump-label={`0${index + 1} / ${label}`}
+          >
             {label}
           </a>
         ))}
-        <a className="nav-cta" href="#contact">
+        <a className="nav-cta" href="#contact" data-jump-label="08 / Contact">
           Let’s talk
           <Glyph name="arrow" size={14} />
         </a>
@@ -83,12 +88,17 @@ export default function Nav() {
             transition={{ duration: 0.55, ease: [0.76, 0, 0.24, 1] }}
           >
             {chapters.map(([label, id], index) => (
-              <a key={id} href={`#${id}`} onClick={() => setOpen(false)}>
+              <a
+                key={id}
+                href={`#${id}`}
+                data-jump-label={`0${index + 1} / ${label}`}
+                onClick={() => setOpen(false)}
+              >
                 <span>0{index + 1}</span>
                 {label}
               </a>
             ))}
-            <a href="#contact" onClick={() => setOpen(false)}>
+            <a href="#contact" data-jump-label="08 / Contact" onClick={() => setOpen(false)}>
               <span>08</span>Contact
             </a>
           </motion.nav>

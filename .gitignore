@@ -31,3 +31,4 @@ dist-ssr
 .agents/
 scripts/*
 !scripts/fetch-fonts.mjs
+!scripts/work-shots.mjs

@@ -16,12 +16,19 @@ import {
  * Native `scroll-behavior: smooth` and Lenis fight each other, so the global
  * rule is gone and in-page links are routed through Lenis instead. That lets us
  * do the three things the browser would otherwise have done for us: offset for
- * the fixed header, push a history entry, and move keyboard focus to the
+ * the fixed header (Lenis reads `scroll-padding-top` itself, so no extra offset), push a history entry, and move keyboard focus to the
  * destination so the next Tab continues from where the eye is.
+ *
+ * Long jumps from the header (more than ~1.5 screens) do not glide through
+ * every section in between. A shutter closes from the centre line and names
+ * the destination, the page jumps instantly underneath, and the shutter lifts.
+ * Short jumps and in-section links keep the smooth scroll.
  *
  * With Reduced Motion on, Lenis is never constructed and the browser's own
  * instant anchor jump plus `scroll-padding-top` handles everything.
  */
+const SHUTTER_EASE = 'cubic-bezier(0.76, 0, 0.24, 1)';
+
 export function SmoothScroll({ children }: { children: ReactNode }) {
   const reduceMotion = useReducedMotion();
 
@@ -30,8 +37,41 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
 
     const lenis = new Lenis({ autoRaf: true, duration: 1.05, smoothWheel: true });
 
-    const headerOffset = () =>
-      document.querySelector('.site-header')?.getBoundingClientRect().height ?? 78;
+    const veil = document.createElement('div');
+    veil.className = 'jump-veil';
+    veil.setAttribute('aria-hidden', 'true');
+    const veilLabel = document.createElement('span');
+    veil.appendChild(veilLabel);
+    document.body.appendChild(veil);
+    let jumping = false;
+
+    const arrive = (id: string, target: HTMLElement) => {
+      if (window.location.hash !== `#${id}`) {
+        window.history.pushState(null, '', `#${id}`);
+      }
+      if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+      target.focus({ preventScroll: true });
+    };
+
+    const shutterJump = async (id: string, target: HTMLElement, label: string) => {
+      jumping = true;
+      veilLabel.textContent = label;
+      veil.dataset.on = 'true';
+      await veil.animate(
+        [{ clipPath: 'inset(50% 0 50% 0)' }, { clipPath: 'inset(0% 0 0% 0)' }],
+        { duration: 340, easing: SHUTTER_EASE, fill: 'forwards' },
+      ).finished;
+      lenis.scrollTo(target, { offset: 0, immediate: true, force: true });
+      arrive(id, target);
+      // One beat for the destination to lay out and paint before it is shown.
+      await new Promise((resolve) => setTimeout(resolve, 110));
+      await veil.animate(
+        [{ clipPath: 'inset(0% 0 0% 0)' }, { clipPath: 'inset(0% 0 100% 0)' }],
+        { duration: 480, easing: SHUTTER_EASE, fill: 'forwards' },
+      ).finished;
+      veil.dataset.on = 'false';
+      jumping = false;
+    };
 
     const onClick = (event: MouseEvent) => {
       if (event.defaultPrevented || event.button !== 0) return;
@@ -45,22 +85,26 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
       if (!target) return;
 
       event.preventDefault();
+      if (jumping) return;
+
+      const fromHeader = anchor.closest('.site-header') !== null;
+      const far = Math.abs(target.getBoundingClientRect().top) > window.innerHeight * 1.5;
+      if (fromHeader && far) {
+        void shutterJump(id, target, anchor.dataset.jumpLabel ?? anchor.textContent?.trim() ?? '');
+        return;
+      }
+
       lenis.scrollTo(target, {
-        offset: -headerOffset() - 8,
+        offset: 0,
         duration: 1.1,
-        onComplete: () => {
-          if (window.location.hash !== `#${id}`) {
-            window.history.pushState(null, '', `#${id}`);
-          }
-          if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
-          target.focus({ preventScroll: true });
-        },
+        onComplete: () => arrive(id, target),
       });
     };
 
     document.addEventListener('click', onClick);
     return () => {
       document.removeEventListener('click', onClick);
+      veil.remove();
       lenis.destroy();
     };
   }, [reduceMotion]);

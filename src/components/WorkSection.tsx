@@ -14,7 +14,7 @@ import { dur, ease } from './kinetics';
  * 03 / Work: one request, traced end to end.
  *
  * The section follows a single (invented) agency request through the
- * platform as you scroll: request, approval, pricing, the workload file,
+ * platform as you scroll: request, pricing, approval, the workload file,
  * fulfillment. Each station is one of the things I built, and the card on
  * the right shows that code doing its job. The last station multiplies the
  * one request into many and lands on the forecast.
@@ -29,6 +29,8 @@ type Station = {
   title: ReactNode;
   body: string;
   tools: string[];
+  /** What I built at this station, shown on the card when 'my part' is on. */
+  mine: string;
 };
 
 const STATIONS: Station[] = [
@@ -43,23 +45,12 @@ const STATIONS: Station[] = [
     ),
     body: 'A government agency requests cloud services. The request enters the workflow I built, with its owner, scope and status tracked from the first minute.',
     tools: ['React', 'TypeScript', 'React Router', 'Tailwind CSS'],
-  },
-  {
-    label: 'Approve',
-    status: 'In approval',
-    kicker: '02 · Core business logic',
-    title: (
-      <>
-        The partner <em>checks the quote.</em>
-      </>
-    ),
-    body: 'The request goes to the partner fulfiller, who reviews the quotation and approves it. Their sign-off routes the request straight on to pricing.',
-    tools: ['Laravel', 'MongoDB'],
+    mine: 'Request intake and tracking',
   },
   {
     label: 'Price',
     status: 'Pricing',
-    kicker: '03 · Pricing & computation',
+    kicker: '02 · Pricing & computation',
     title: (
       <>
         The price <em>works itself out.</em>
@@ -67,6 +58,20 @@ const STATIONS: Station[] = [
     ),
     body: 'Rule-based pricing applies the government rate, VAT and the exchange rate, one visible step at a time, in more than one currency.',
     tools: ['PHP', 'Laravel'],
+    mine: 'Pricing engine',
+  },
+  {
+    label: 'Approve',
+    status: 'In approval',
+    kicker: '03 · Core business logic',
+    title: (
+      <>
+        The partner <em>checks the quote.</em>
+      </>
+    ),
+    body: 'The platform sends the quotation to the partner fulfiller, who checks it and approves. Their sign-off moves the request straight on to the next step.',
+    tools: ['Laravel', 'MongoDB'],
+    mine: 'Approval routing',
   },
   {
     label: 'Parse',
@@ -79,6 +84,7 @@ const STATIONS: Station[] = [
     ),
     body: 'The agency uploads its server list. The platform parses it on the server and shows a clean preview before anything is saved.',
     tools: ['Laravel', 'React'],
+    mine: 'Server-side file parser',
   },
   {
     label: 'Fulfill',
@@ -91,6 +97,7 @@ const STATIONS: Station[] = [
     ),
     body: 'The approved, priced request is provisioned in the cloud and handed back to the agency, with every step on record.',
     tools: ['AWS'],
+    mine: 'Provisioning hand-off',
   },
   {
     label: 'Scale',
@@ -99,6 +106,7 @@ const STATIONS: Station[] = [
     title: null,
     body: 'Now repeat that across agencies. This is the value the platform is projected to unlock in its first year.',
     tools: ['React', 'TypeScript', 'React Router', 'Tailwind CSS', 'PHP / Laravel', 'MongoDB', 'AWS'],
+    mine: '',
   },
 ];
 
@@ -132,12 +140,14 @@ function Step({
   phase,
   title,
   summary,
+  hands,
   children,
 }: {
   n: number;
   phase: number;
   title: string;
   summary: string;
+  hands: boolean;
   children: ReactNode;
 }) {
   const state = phase > n ? 'done' : phase === n ? 'open' : 'todo';
@@ -146,7 +156,7 @@ function Step({
       <div className="tr-step-head">
         <i>{state === 'done' ? '✓' : n + 1}</i>
         <b>{title}</b>
-        <span>{state === 'done' ? summary : state === 'open' ? 'In progress' : 'Pending'}</span>
+        <span>{state === 'done' ? summary : state !== 'open' ? 'Pending' : hands ? `My part · ${STATIONS[n].mine}` : 'In progress'}</span>
       </div>
       <div className="tr-step-body">
         <div>
@@ -157,10 +167,10 @@ function Step({
   );
 }
 
-function RequestCard({ phase }: { phase: number }) {
+function RequestCard({ phase, hands }: { phase: number; hands: boolean }) {
   const station = STATIONS[Math.min(phase, 4)];
   return (
-    <div className="tr-card">
+    <div className="tr-card" data-hands={hands && phase < SCALE}>
       <div className="tr-card-head">
         <div>
           <small>Service request · sample</small>
@@ -171,7 +181,7 @@ function RequestCard({ phase }: { phase: number }) {
         </span>
       </div>
 
-      <Step n={0} phase={phase} title="Request" summary="Region IV-A · 12 months">
+      <Step n={0} phase={phase} hands={hands} title="Request" summary="Region IV-A · 12 months">
         <dl className="tr-rows">
           <div className="tr-r" style={order(0)}>
             <dt>Agency</dt>
@@ -188,24 +198,7 @@ function RequestCard({ phase }: { phase: number }) {
         </dl>
       </Step>
 
-      <Step n={1} phase={phase} title="Approval" summary="Quote approved">
-        <ul className="tr-signs">
-          {[
-            ['PF', 'Partner fulfiller', 'Quotation checked 09:14'],
-          ].map(([initials, role, when], i) => (
-            <li key={role} className="tr-r" style={order(i)}>
-              <i>{initials}</i>
-              <span>
-                <b>{role}</b>
-                {when}
-              </span>
-              <em>✓ Approved</em>
-            </li>
-          ))}
-        </ul>
-      </Step>
-
-      <Step n={2} phase={phase} title="Pricing" summary={peso.format(819958)}>
+      <Step n={1} phase={phase} hands={hands} title="Pricing" summary={peso.format(819958)}>
         <div className="tr-lines">
           <div className="tr-r" style={order(0)}>
             <span>Base · 12 months</span>
@@ -222,13 +215,30 @@ function RequestCard({ phase }: { phase: number }) {
           <div className="tr-r tr-total" style={order(3)}>
             <span>USD → PHP at 56.20</span>
             <b>
-              <Count value={phase >= 2 ? 819958 : 0} format={peso} />
+              <Count value={phase >= 1 ? 819958 : 0} format={peso} />
             </b>
           </div>
         </div>
       </Step>
 
-      <Step n={3} phase={phase} title="Workload file" summary="3 servers · valid">
+      <Step n={2} phase={phase} hands={hands} title="Approval" summary="Quote approved">
+        <ul className="tr-signs">
+          {[
+            ['PF', 'Partner fulfiller', 'Quotation checked 09:14'],
+          ].map(([initials, role, when], i) => (
+            <li key={role} className="tr-r" style={order(i)}>
+              <i>{initials}</i>
+              <span>
+                <b>{role}</b>
+                {when}
+              </span>
+              <em>✓ Approved</em>
+            </li>
+          ))}
+        </ul>
+      </Step>
+
+      <Step n={3} phase={phase} hands={hands} title="Workload file" summary="3 servers · valid">
         <div className="tr-file tr-r" style={order(0)}>
           <i>XLSX</i>
           <span>
@@ -258,7 +268,7 @@ function RequestCard({ phase }: { phase: number }) {
         </div>
       </Step>
 
-      <Step n={4} phase={phase} title="Fulfillment" summary="Handed over">
+      <Step n={4} phase={phase} hands={hands} title="Fulfillment" summary="Handed over">
         <div className="tr-lines">
           <div className="tr-r" style={order(0)}>
             <span>Provisioned</span>
@@ -284,6 +294,7 @@ function RequestCard({ phase }: { phase: number }) {
 export function Work() {
   const ref = useRef<HTMLDivElement>(null);
   const [phase, setPhase] = useState(0);
+  const [hands, setHands] = useState(false);
   const still = useReducedMotion();
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end end'] });
   const meter = useTransform(scrollYProgress, [0, 1], ['0%', '100%']);
@@ -302,9 +313,9 @@ export function Work() {
           Cloud Service <em>Fulfillment Platform</em>
         </h2>
         <p>
-          A platform Philippine government agencies use to get cloud services. An agency files a request, a
-          partner fulfiller checks the quotation, the price is worked out, and the service is provisioned and
-          handed back, all in one place with every step on record.
+          A platform Philippine government agencies use to get cloud services. An agency files a request, the price is
+          worked out, a partner fulfiller checks the quotation, and the service is provisioned and handed back,
+          all in one place with every step on record.
         </p>
         <dl className="work-intro-meta">
           <div>
@@ -381,7 +392,20 @@ export function Work() {
               {station.tools.map((tool) => (
                 <i key={tool}>{tool}</i>
               ))}
+              {phase !== SCALE && (
+                <button
+                  type="button"
+                  className="tr-hands"
+                  aria-pressed={hands}
+                  aria-label="Show my part on the card"
+                  onClick={() => setHands((on) => !on)}
+                >
+                  <i aria-hidden="true" />
+                  My part
+                </button>
+              )}
             </div>
+            {hands && phase !== SCALE && <p className="sr-only">My part here: {station.mine}.</p>}
           </motion.div>
 
           <div className="tr-stage" data-phase={phase} aria-hidden="true">
@@ -390,7 +414,7 @@ export function Work() {
                 <i key={i} style={order(i)} />
               ))}
             </div>
-            <RequestCard phase={phase} />
+            <RequestCard phase={phase} hands={hands} />
           </div>
         </div>
 
