@@ -841,6 +841,140 @@ main, footer { position: relative; z-index: 2; }
 .toolkit-panel { position: relative; }
 .toolkit-panel:focus-visible { outline-offset: -3px; }
 
+/* ---- tool rack (SkillRack.tsx): the 3D stage and its focus panel ---- */
+.rack-stage {
+  position: relative; height: clamp(460px, 62vh, 640px); overflow: hidden;
+  background: radial-gradient(ellipse 80% 75% at 50% 45%, #10346f 0%, var(--ink) 72%);
+}
+.rack-canvas { position: absolute; inset: 0; }
+.rack-canvas canvas { display: block; }
+.rack-readout {
+  position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; margin: 0;
+  display: flex; justify-content: space-between; gap: var(--s4);
+  padding: 14px clamp(16px, 2vw, 28px); border-top: 1px solid rgba(169, 214, 255, .16);
+  color: rgba(169, 214, 255, .62); font: 450 9px var(--mono); letter-spacing: .12em; text-transform: uppercase;
+  pointer-events: none;
+}
+.rack-readout strong { color: #eaf4ff; font-weight: 500; text-align: right; }
+.rack-stage[data-hover='true'] .rack-readout strong { color: var(--pop); }
+
+.rack-panel {
+  position: absolute; z-index: 3; top: clamp(16px, 3vh, 32px); right: clamp(16px, 2vw, 28px); bottom: 56px;
+  width: min(640px, 52%); display: flex; flex-direction: column;
+  border: 1px solid rgba(169, 214, 255, .24); background: rgba(7, 26, 61, .82);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  color: #eaf4ff;
+}
+.rack-panel::before, .rack-panel::after { content: ''; position: absolute; width: 12px; height: 12px; border: 0 solid var(--pop); pointer-events: none; }
+.rack-panel::before { top: -1px; left: -1px; border-top-width: 1.5px; border-left-width: 1.5px; }
+.rack-panel::after { bottom: -1px; right: -1px; border-bottom-width: 1.5px; border-right-width: 1.5px; }
+.rack-panel-body { flex: 1; min-height: 0; overflow: auto; padding: clamp(18px, 2.2vw, 28px); }
+.rack-panel-index { color: var(--pop); font: 500 9px var(--mono); letter-spacing: .16em; text-transform: uppercase; }
+.rack-panel h3 { margin: 8px 0 14px; color: white; font-size: clamp(1.5rem, 2.2vw, 2.25rem); font-weight: 600; line-height: .98; letter-spacing: -.035em; }
+.rack-panel-facts { display: grid; gap: 14px; margin: 0 0 18px; }
+/* Wide panel: definition and usage side by side, the visual full width below. */
+@media (min-width: 1100px) {
+  .rack-panel-facts { grid-template-columns: 1fr 1fr; gap: clamp(18px, 2vw, 32px); }
+}
+.rack-panel-facts dt { color: rgba(169, 214, 255, .7); font: 450 9px var(--mono); letter-spacing: .14em; text-transform: uppercase; }
+.rack-panel-facts dd { margin: 6px 0 0; font: 450 14px/1.55 var(--body); }
+.rack-slot { color: rgba(234, 244, 255, .42); font-style: italic; }
+.rack-visual { margin: 0; }
+.rack-visual-frame {
+  position: relative; border: 1px solid rgba(169, 214, 255, .22);
+  background-color: rgba(4, 16, 40, .5);
+  background-image: radial-gradient(rgba(169, 214, 255, .14) 1px, transparent 1px); background-size: 12px 12px;
+}
+/* Height-capped so a wide panel doesn't blow the drawing up; it centres instead. */
+.rack-visual-svg { display: block; width: 100%; height: clamp(120px, 20vh, 150px); }
+.rack-visual-svg text { font: 500 8.5px var(--mono); letter-spacing: .06em; text-anchor: middle; }
+.rv-wire { fill: none; stroke: rgba(169, 214, 255, .38); stroke-width: 1; stroke-dasharray: 3 4; }
+.rv-node { fill: rgba(7, 26, 61, .9); stroke: rgba(169, 214, 255, .5); stroke-width: 1; }
+.rv-node-end { stroke: var(--pop); }
+.rv-hit { fill: rgba(169, 214, 255, .22); }
+.rv-text { fill: #eaf4ff; text-transform: uppercase; }
+.rv-left { text-anchor: start !important; }
+.rv-cap { fill: rgba(169, 214, 255, .55); text-transform: uppercase; }
+.rv-packet { fill: var(--pop); }
+.rv-block { fill: #2f7bff; }
+.rv-block-empty { fill: none; stroke: rgba(169, 214, 255, .25); }
+.rv-cell { fill: #2f7bff; fill-opacity: .3; stroke: rgba(169, 214, 255, .35); }
+.rv-axis { stroke: rgba(169, 214, 255, .45); }
+.rv-grid { stroke: rgba(169, 214, 255, .14); stroke-dasharray: 2 4; }
+.rv-bar { fill: #2f7bff; }
+.rv-bar-pop { fill: var(--pop); }
+.rv-trend { fill: none; stroke: var(--pop); stroke-width: 1.6; }
+.rv-dot { fill: rgba(169, 214, 255, .6); }
+.rv-dot-flag { fill: var(--pop); }
+.rv-ring { fill: none; stroke: var(--pop); }
+.rv-pop-text { fill: var(--pop); }
+.rv-ln { fill: rgba(169, 214, 255, .35); text-anchor: start !important; }
+.rv-code { fill: #eaf4ff; text-anchor: start !important; letter-spacing: .02em !important; white-space: pre; }
+.rv-check { fill: none; stroke: rgba(169, 214, 255, .6); }
+.rv-check-pop { fill: var(--pop); stroke: var(--pop); }
+
+/* Backdrop behind the canvas (the canvas is transparent). */
+.rack-bg { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.rack-wall {
+  position: absolute; inset: 0 0 38% 0;
+  background-image:
+    linear-gradient(90deg, rgba(169, 214, 255, .07) 1px, transparent 1px),
+    linear-gradient(rgba(169, 214, 255, .045) 1px, transparent 1px);
+  background-size: 88px 100%, 100% 22px;
+  -webkit-mask-image: radial-gradient(ellipse 70% 90% at 50% 70%, #000 20%, transparent 75%);
+  mask-image: radial-gradient(ellipse 70% 90% at 50% 70%, #000 20%, transparent 75%);
+}
+.rack-floor {
+  position: absolute; left: -40%; right: -40%; bottom: -10%; height: 58%;
+  transform-origin: 50% 0; transform: perspective(520px) rotateX(64deg);
+  background-image:
+    linear-gradient(90deg, rgba(169, 214, 255, .2) 1px, transparent 1px),
+    linear-gradient(rgba(169, 214, 255, .2) 1px, transparent 1px);
+  background-size: 64px 64px;
+  -webkit-mask-image: linear-gradient(transparent 0%, #000 18%, transparent 90%);
+  mask-image: linear-gradient(transparent 0%, #000 18%, transparent 90%);
+  animation: rack-floor-drift 9s linear infinite;
+}
+@keyframes rack-floor-drift { to { background-position: 0 64px, 0 64px; } }
+/* A soft pool of light where the rack stands. */
+.rack-bg::after {
+  content: ''; position: absolute; left: 20%; right: 20%; bottom: 8%; height: 34%;
+  background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(47, 123, 255, .28), transparent 70%);
+}
+.rack-scan {
+  position: absolute; left: 0; right: 0; top: 0; height: 30%;
+  background: linear-gradient(transparent, rgba(169, 214, 255, .06) 85%, rgba(169, 214, 255, .22) 100%);
+  border-bottom: 1px solid rgba(169, 214, 255, .14);
+  transform: translateY(-100%);
+  animation: rack-scan 7s cubic-bezier(.5, 0, .5, 1) infinite;
+}
+@keyframes rack-scan { 0% { transform: translateY(-100%); } 70%, 100% { transform: translateY(340%); } }
+.rack-stage[data-live='false'] .rack-floor,
+.rack-stage[data-live='false'] .rack-scan { animation-play-state: paused; }
+.rack-stage[data-focus='true'] .rack-scan { opacity: .4; }
+@media (prefers-reduced-motion: reduce) {
+  .rack-floor, .rack-scan { animation: none; }
+  .rack-scan { display: none; }
+}
+.rack-visual figcaption { margin-top: 8px; color: rgba(169, 214, 255, .5); font: 450 9px var(--mono); letter-spacing: .12em; text-transform: uppercase; }
+.rack-panel-nav { display: grid; grid-template-columns: auto 1fr auto; border-top: 1px solid rgba(169, 214, 255, .2); }
+.rack-panel-nav button {
+  padding: 13px 16px; border: 0; background: transparent; color: rgba(234, 244, 255, .8);
+  font: 500 10px var(--mono); letter-spacing: .12em; text-transform: uppercase; cursor: pointer;
+  transition: color var(--dur-fast), background var(--dur-fast);
+}
+.rack-panel-nav button + button { border-left: 1px solid rgba(169, 214, 255, .2); }
+.rack-panel-nav button:hover { color: white; background: rgba(169, 214, 255, .08); }
+.rack-panel-nav button:focus-visible { outline: 2px solid var(--pop); outline-offset: -2px; }
+
+@media (max-width: 760px) {
+  .rack-stage { height: clamp(520px, 78svh, 680px); }
+  /* The module rises to the top; the panel becomes a bottom sheet. */
+  .rack-panel { top: auto; left: 12px; right: 12px; bottom: 44px; width: auto; max-height: 56%; }
+  .rack-readout { flex-direction: column; gap: 4px; }
+  .rack-readout strong { text-align: left; }
+}
+
 .skill-field { position: relative; }
 /* A bounded band rather than a square field. Eight pills cannot fill a
    1340x860 box, and the reserved height read as dead space; the layout maths

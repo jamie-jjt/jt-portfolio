@@ -35,7 +35,7 @@ import {
   workBlueprint,
 } from './components/plate-data';
 import { ServiceVisual } from './components/ServiceVisuals';
-import { SkillGraph } from './components/SkillGraph';
+import { SkillRack } from './components/SkillRack';
 import { MethodStage } from './components/MethodStage';
 import { Contact } from './components/ContactSection';
 import {
@@ -828,7 +828,6 @@ function Experience() {
 function Skills() {
   const ref = useRef<HTMLElement>(null);
   const [active, setActive] = useState(0);
-  const group = skillGroups[active];
   const tabs = useTabRail({
     id: 'skills',
     label: 'Skill groups',
@@ -859,7 +858,7 @@ function Skills() {
           ))}
         </div>
         <div className="toolkit-panel" {...tabs.panelProps}>
-          <SkillGraph items={group.items} category={group.category} swapKey={active} />
+          <SkillRack groups={skillGroups} active={active} onActive={setActive} />
         </div>
       </Aperture>
     </section>
