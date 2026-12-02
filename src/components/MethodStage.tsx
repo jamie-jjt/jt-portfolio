@@ -1,4 +1,4 @@
-import { Component, Suspense, lazy, useRef, useState, type ReactNode } from 'react';
+import { Suspense, lazy, useRef, useState } from 'react';
 import {
   AnimatePresence,
   motion,
@@ -10,100 +10,111 @@ import {
   type MotionValue,
 } from 'motion/react';
 import { dur, ease } from './kinetics';
-import { Glyph, type GlyphName } from './Glyph';
+import { SceneBoundary } from './SceneBoundary';
 
 /* The 3D scene (three.js) is a separate chunk, fetched only when the stage is near the viewport. */
 const MethodScene = lazy(() => import('./MethodScene'));
 
 type Move = {
-  glyph: GlyphName;
-  letter: string;
   title: string;
   body: string;
   cue: string;
   figure: string;
   readout: string;
+  /** what the two colours in the scene mean during this move */
+  legend: [string, string];
 };
 
 const MOVES: Move[] = [
   {
-    glyph: 'inbound',
-    letter: 'A',
     title: 'Listen',
     body: 'Sit in the discovery call and hear the business outcome underneath the feature request.',
-    cue: 'Signal in, nothing sorted yet',
-    figure: 'Signal, unsorted',
-    readout: '4,096 points · unordered',
+    cue: 'Six voices in the room, one outcome underneath',
+    figure: 'Many voices, one signal',
+    readout: '6 voices · 1 outcome',
+    legend: ['Voices', 'Outcome'],
   },
   {
-    glyph: 'convert',
-    letter: 'B',
     title: 'Translate',
     body: 'Turn that outcome into an architecture, a scope and a number somebody can sign off.',
-    cue: 'Same signal, now in tiers',
+    cue: 'The voices settle into tiers, the outcome becomes the top one',
     figure: 'Signal, structured',
-    readout: '4 tiers · 32 × 32 lattice',
+    readout: '4 tiers · 40 × 40 lattice',
+    legend: ['Tiers', 'Outcome'],
   },
   {
-    glyph: 'build',
-    letter: 'C',
     title: 'Build',
     body: 'Stay on past the handover and ship the thing, from front end and API to cloud and all.',
-    cue: 'Tiers become modules, then a release',
+    cue: 'Tiers become modules, the outcome becomes the release',
     figure: 'Structure, delivered',
     readout: '4 tiers · assembled',
+    legend: ['Modules', 'Release'],
   },
 ];
 
-/** Scroll fractions where the story changes beat, and where each beat's deep link lands. */
-const BEATS = [0.22, 0.6] as const;
+/** Scroll fractions where each move starts and ends. The story changes beat at the joins. */
+const BANDS = [0, 0.22, 0.6, 1] as const;
+/** Deep-link waypoints, parked mid-band for each beat. */
 const ANCHORS = [0.08, 0.42, 0.84] as const;
 
-const beatAt = (progress: number) => (progress < BEATS[0] ? 0 : progress < BEATS[1] ? 1 : 2);
+const beatAt = (progress: number) => (progress < BANDS[1] ? 0 : progress < BANDS[2] ? 1 : 2);
+const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
 
-/**
- * WebGL can be missing or blocked. The copy still works without the scene, so a
- * failure here must never take the page down with it.
- */
-class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-  render() {
-    return this.state.failed ? null : this.props.children;
-  }
-}
-
-function IndexLink({
+/** One step of the process. The active step opens in place; the rail between steps fills as you scroll. */
+function MoveRow({
   move,
   index,
-  current,
+  state,
+  last,
   progress,
 }: {
   move: Move;
   index: number;
-  current: boolean;
+  state: 'done' | 'active' | 'idle';
+  last: boolean;
   progress: MotionValue<number>;
 }) {
-  // Each segment fills while the scroll is inside its third of the story.
-  const fill = useTransform(progress, (value) => `${Math.min(1, Math.max(0, value * 3 - index)) * 100}%`);
+  const reduceMotion = useReducedMotion() ?? false;
+  const start = BANDS[index];
+  const end = BANDS[index + 1];
+  const fill = useTransform(progress, (value) => `${clamp01((value - start) / (end - start)) * 100}%`);
+
   return (
-    <li>
+    <li className="method-row" data-state={state}>
       <a
         href={`#method-move-${index + 1}`}
-        className="method-index-link"
-        aria-current={current ? 'step' : undefined}
+        className="method-row-head"
+        aria-current={state === 'active' ? 'step' : undefined}
       >
-        <span className="method-index-bar" aria-hidden="true">
-          <motion.i style={{ width: fill }} />
-        </span>
-        <span className="method-index-label">
-          <Glyph name={move.glyph} size={22} active={current} />
-          <b>{move.letter}</b>
-          <span>{move.title}</span>
-        </span>
+        <span className="method-node" aria-hidden="true" />
+        <span className="method-row-no">{String(index + 1).padStart(2, '0')}</span>
+        <span className="method-row-title">{move.title}</span>
       </a>
+
+      <AnimatePresence initial={false}>
+        {state === 'active' && (
+          <motion.div
+            key="body"
+            className="method-row-body"
+            initial={reduceMotion ? false : { height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={reduceMotion ? undefined : { height: 0, opacity: 0 }}
+            transition={{ duration: dur.base, ease: ease.aperture }}
+          >
+            <p>{move.body}</p>
+            <span className="method-cue">
+              <i aria-hidden="true" />
+              {move.cue}
+            </span>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {!last && (
+        <span className="method-link" aria-hidden="true">
+          <motion.i style={{ height: fill }} />
+        </span>
+      )}
     </li>
   );
 }
@@ -126,8 +137,8 @@ export function MethodStage() {
 
   return (
     <div className="method" id="method" ref={ref}>
-      {/* Deep-link waypoints, parked mid-band for each beat. Real anchors so they
-          route through the same smooth-scroll handler as every other link. */}
+      {/* Real anchors so the deep links route through the same smooth-scroll
+          handler as every other link on the page. */}
       {ANCHORS.map((at, i) => (
         <i
           key={i}
@@ -146,48 +157,22 @@ export function MethodStage() {
             <span>Three moves, in order</span>
           </div>
 
-          <div className="method-beat-wrap">
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.span
-                key={`letter-${move.letter}`}
-                className="method-letter"
-                aria-hidden="true"
-                initial={reduceMotion ? false : { opacity: 0, y: 28 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={reduceMotion ? undefined : { opacity: 0, y: -28 }}
-                transition={{ duration: dur.base, ease: ease.settle }}
-              >
-                {move.letter}
-              </motion.span>
-            </AnimatePresence>
-
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div
-                key={move.title}
-                className="method-beat"
-                initial={reduceMotion ? false : { opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={reduceMotion ? undefined : { opacity: 0, y: -8 }}
-                transition={{ duration: dur.base, ease: ease.settle }}
-              >
-                <span className="method-step">
-                  Move {move.letter} / 03
-                </span>
-                <h3>{move.title}</h3>
-                <p>{move.body}</p>
-                <span className="method-cue">
-                  <i aria-hidden="true" />
-                  {move.cue}
-                </span>
-              </motion.div>
-            </AnimatePresence>
-          </div>
-
-          <ol className="method-index">
+          <ol className="method-track">
             {MOVES.map((item, i) => (
-              <IndexLink key={item.title} move={item} index={i} current={i === beat} progress={scrollYProgress} />
+              <MoveRow
+                key={item.title}
+                move={item}
+                index={i}
+                state={i < beat ? 'done' : i === beat ? 'active' : 'idle'}
+                last={i === MOVES.length - 1}
+                progress={scrollYProgress}
+              />
             ))}
           </ol>
+
+          <p className="method-count" aria-hidden="true">
+            <b>{String(beat + 1).padStart(2, '0')}</b> / 03 · scroll to move on
+          </p>
         </div>
 
         <figure className="method-view">
@@ -199,6 +184,23 @@ export function MethodStage() {
                 </Suspense>
               </SceneBoundary>
             )}
+
+            <div className="method-legend" aria-hidden="true">
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.span
+                  key={beat}
+                  initial={reduceMotion ? false : { opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={reduceMotion ? undefined : { opacity: 0 }}
+                  transition={{ duration: dur.fast, ease: ease.settle }}
+                >
+                  <i data-k="voice" />
+                  {move.legend[0]}
+                  <i data-k="outcome" />
+                  {move.legend[1]}
+                </motion.span>
+              </AnimatePresence>
+            </div>
           </div>
 
           <figcaption className="method-hud">

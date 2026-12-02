@@ -24,7 +24,6 @@ import {
 import { dur, ease, parseMetrics, prefetchAnime, useTabRail } from './components/kinetics';
 import { Glyph, type GlyphName } from './components/Glyph';
 import {
-  ApertureIris,
   CredentialSeal,
   IdentityPlate,
   Plate,
@@ -38,10 +37,10 @@ import {
 import { ServiceVisual } from './components/ServiceVisuals';
 import { SkillGraph } from './components/SkillGraph';
 import { MethodStage } from './components/MethodStage';
+import { Contact } from './components/ContactSection';
 import {
   capabilities,
   certifications,
-  contactLinks,
   experience,
   services,
   skillGroups,
@@ -59,7 +58,6 @@ const HERO_COLORS = ['#F7FBFF', '#DCEEFF', '#0067FF', '#0757D9', '#A9D6FF'];
 const SERVICE_GLYPHS: GlyphName[] = ['scope', 'map', 'demo', 'enable', 'bom', 'gtm', 'build'];
 const CAPABILITY_GLYPHS: GlyphName[] = ['convert', 'dial', 'track', 'chart', 'cart', 'loop', 'queue'];
 const JOURNEY_GLYPHS: GlyphName[] = ['signal', 'terminal', 'shield'];
-const CONTACT_GLYPHS: GlyphName[] = ['mail', 'phone', 'profile', 'pin'];
 
 /** Issuer seals use initials, never a reproduced logo. */
 const ISSUER_MARKS: Record<string, string> = {
@@ -937,96 +935,6 @@ function Certifications() {
         </Converge>
       </div>
     </section>
-  );
-}
-
-/* ================================================================== */
-/* 08 / Contact                                                        */
-/* ================================================================== */
-
-function Contact() {
-  const ref = useRef<HTMLElement>(null);
-
-  return (
-    <footer id="contact" className="contact-section" ref={ref}>
-      <div className="contact-iris" aria-hidden="true">
-        <ApertureIris targetRef={ref} />
-      </div>
-
-      <div className="contact-inner">
-        <div className="contact-register">
-          <span>08</span>
-          <span>Start a conversation</span>
-          <span className="contact-rule" aria-hidden="true" />
-        </div>
-
-        <h2 className="contact-title">
-          <MaskLines
-            lines={[<>Let’s build the</>, <em key="e">right solution</em>, <>together.</>]}
-            step={0.09}
-          />
-        </h2>
-
-        <div className="contact-body">
-          <p className="contact-intro">
-            Whether it’s a discovery call, a technical deep-dive, or just a conversation about a
-            problem you’re solving — I’d love to hear from you.
-          </p>
-          <PlateLink
-            tone="light"
-            href="mailto:teusjeremiejudith@gmail.com"
-            index="Direct / Email"
-            title="Start a conversation"
-            meta="Usually replies within a day"
-          />
-        </div>
-
-        <Converge className="contact-grid" step={0.06}>
-          {contactLinks.map((link, index) => {
-            const body = (
-              <>
-                <Glyph name={CONTACT_GLYPHS[index] ?? 'arrow'} size={26} />
-                <span className="contact-label">{link.label}</span>
-                <strong>{link.value}</strong>
-                <span className="contact-action">{link.action}</span>
-              </>
-            );
-
-            return (
-              <ConvergeItem
-                key={link.label}
-                index={index}
-                count={contactLinks.length}
-                axis="x"
-                distance={44}
-              >
-                {link.href ? (
-                  <a
-                    className="contact-cell"
-                    href={link.href}
-                    target={link.href.startsWith('http') ? '_blank' : undefined}
-                    rel={link.href.startsWith('http') ? 'noopener noreferrer' : undefined}
-                  >
-                    {body}
-                  </a>
-                ) : (
-                  <div className="contact-cell contact-cell-static">{body}</div>
-                )}
-              </ConvergeItem>
-            );
-          })}
-        </Converge>
-
-        <div className="footer-line">
-          <span>© {new Date().getFullYear()} Jeremie Judith R. Teus</span>
-          <span>Switzer · Satoshi · JetBrains Mono</span>
-          <a href="#home">
-            Back to top
-            <Glyph name="arrow" size={14} />
-          </a>
-        </div>
-      </div>
-    </footer>
   );
 }
 
