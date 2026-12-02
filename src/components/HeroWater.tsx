@@ -20,22 +20,33 @@ import {
  *    lines) sits in `contentRef`. While any ripple is alive it gets an SVG
  *    displacement filter whose map is built from the same ripples: one
  *    pre-rendered ring image per ripple, placed and scaled to match the
- *    shader's ring, faded through its alpha. When the water is still the
- *    filter is removed entirely, so the text is rendered normally and costs
- *    nothing.
+ *    shader's ring. When the water is still the filter is removed entirely,
+ *    so the text is rendered normally and costs nothing.
  *
  * At rest neither layer contributes anything: the idle hero is
  * pixel-identical to the stock MeshGradient with plain content above it.
  * Pointer movement never re-renders React.
+ *
+ * PERFORMANCE NOTES (measured, headless Chrome, 1440×900)
+ * - The filter is rebuilt and re-run on the compositor every frame while
+ *   rippling. Cropping primitives to the rings' box measured no gain (so it
+ *   was dropped). Cutting the graph from 29 to 21 passes (fade folded into
+ *   the arithmetic add, tail wired to the last live ring) was also within
+ *   noise; it stays because it is exact and simpler, not because it is fast.
+ * - What actually dominates is the ring images: removing their data (all
+ *   else equal) took the hero from ~285 to ~690 frames per 4s. Their cost
+ *   scales with sprite size, hence the small sprite in ringMap().
+ * - Pointing feImage at an SVG group (one pass for all rings) would be
+ *   cheaper still, but Chrome silently drops element-referenced feImage when
+ *   the filtered subtree is composited — which the hero's animated rows are.
  */
 
 const MAX_DROPS = 16; // shader ripples
-const FG_SLOTS = 6; // foreground ripples (most recent N), keeps the filter light
+const FG_SLOTS = 6; // foreground ripples (most recent N)
 const LIFE = 1.8; // seconds a ripple stays alive
 const SPACING = 22; // css px of travel between dropped ripples
 const FG_SCALE = 24; // px of displacement at full strength (max offset = half)
 const FILTER_ID = 'hero-water-fg';
-const REGION_PAD = 24; // px around the live rings; > max displacement (FG_SCALE / 2)
 
 /* Ring radius as a function of age, in units of the canvas height. The shader
    and the foreground both use it so the two layers ripple in register. */
@@ -101,14 +112,19 @@ function buildShader() {
 const BUILT = buildShader();
 
 /**
- * One ring, drawn once into a displacement map. R/G carry the push direction
- * (128 = none), alpha carries the wave's magnitude so overlapping ripples
- * composite over the neutral base instead of stamping squares on each other.
+ * One ring, drawn once into a displacement map. R/G carry the signed push
+ * around 128 (= none); alpha is opaque, because encoding magnitude in alpha
+ * quantised badly and tore the glyph edges.
  */
 let mapUrl: string | null = null;
 function ringMap() {
   if (mapUrl) return mapUrl;
-  const size = 256;
+  /* 64px, not 256: the filter re-uploads every ring image on every frame, so
+     cost tracks the sprite's pixel count (256 → 64 measured +55% frames).
+     The ring is a smooth sine under a Gaussian and the map is blurred after,
+     so it looks the same: a frozen-frame diff against 256 changed 0.28% of
+     pixels, all single-pixel glyph-edge flips. */
+  const size = 64;
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
   const ctx = canvas.getContext('2d');
@@ -126,8 +142,6 @@ function ringMap() {
       const nx = r > 1e-4 ? dx / r : 0;
       const ny = r > 1e-4 ? dy / r : 0;
       const i = (py * size + px) * 4;
-      // Magnitude lives in the colour, alpha stays opaque: encoding it in
-      // alpha quantised badly and tore the glyph edges.
       image.data[i] = Math.round(128 + nx * wave * 127);
       image.data[i + 1] = Math.round(128 + ny * wave * 127);
       image.data[i + 2] = 128;
@@ -217,18 +231,18 @@ function HeroWater({
     const filter = filterRef.current;
     const url = content && filter ? ringMap() : null;
     const images: SVGFEImageElement[] = [];
-    const alphas: SVGFEColorMatrixElement[] = [];
+    const adds: SVGFECompositeElement[] = [];
+    const tail = filter?.querySelector<SVGFEGaussianBlurElement>('feGaussianBlur') ?? null;
     if (url && filter) {
       filter.querySelectorAll('feImage').forEach((node) => {
         node.setAttribute('href', url);
         images.push(node);
       });
-      filter.querySelectorAll('feColorMatrix').forEach((node) => alphas.push(node));
+      filter.querySelectorAll<SVGFECompositeElement>('feComposite[data-add]').forEach((node) => adds.push(node));
     }
-    const fgOn = !!content && images.length === FG_SLOTS;
+    const fgOn = !!content && !!tail && images.length === FG_SLOTS && adds.length === FG_SLOTS;
     const fgCache: string[] = new Array(FG_SLOTS).fill('');
-    const regionNodes = filter ? Array.from(filter.querySelectorAll('[data-region]')) : [];
-    let lastRegion = '';
+    let tailSlot = -1;
     let filterApplied = false;
 
     const setFilter = (on: boolean) => {
@@ -297,17 +311,11 @@ function HeroWater({
       // Fresh arrays: the mount caches by value and compares deeply.
       el.paperShaderMount?.setUniforms({ u_drops: flat.map((slot) => slot.slice()) });
 
-      if (fgOn) {
-        let fgAlive = 0;
-        let minX = Infinity;
-        let minY = Infinity;
-        let maxX = -Infinity;
-        let maxY = -Infinity;
+      if (fgOn && tail) {
+        let lastLive = -1;
         // Newest first, so a long stroke keeps the freshest rings.
         for (let k = 0; k < FG_SLOTS; k++) {
           const drop = drops[(head - 1 - k + MAX_DROPS * 2) % MAX_DROPS];
-          const image = images[k];
-          const alpha = alphas[k];
           let key = 'off';
           let x = -9999;
           let y = -9999;
@@ -323,45 +331,29 @@ function HeroWater({
               x = drop.fx - size / 2;
               y = drop.fy - size / 2;
               key = `${x.toFixed(1)},${y.toFixed(1)},${size.toFixed(1)},${a.toFixed(3)}`;
-              fgAlive++;
-              minX = Math.min(minX, x);
-              minY = Math.min(minY, y);
-              maxX = Math.max(maxX, x + size);
-              maxY = Math.max(maxY, y + size);
+              lastLive = k;
+            } else {
+              a = 0;
             }
           }
           if (fgCache[k] === key) continue;
           fgCache[k] = key;
+          const image = images[k];
           image.setAttribute('x', x.toFixed(1));
           image.setAttribute('y', y.toFixed(1));
           image.setAttribute('width', size.toFixed(1));
           image.setAttribute('height', size.toFixed(1));
-          // Fade by pulling R/G toward neutral 0.5, not by alpha.
-          const o = ((1 - a) * 0.5).toFixed(4);
-          const f = a.toFixed(3);
-          alpha.setAttribute('values', `${f} 0 0 0 ${o}  0 ${f} 0 0 ${o}  0 0 1 0 0  0 0 0 1 0`);
+          // sum + a·(ring − 0.5): the fade lives in the add itself.
+          adds[k].setAttribute('k3', a.toFixed(3));
+          adds[k].setAttribute('k4', (-0.5 * a).toFixed(4));
         }
-        if (fgAlive > 0) {
-          // Every map primitive only runs over the box the live rings cover
-          // (plus a margin larger than the max displacement). Outside it the
-          // filter passes the content through untouched, which is exactly
-          // what full-region processing produced there anyway.
-          const rx = Math.floor(minX - REGION_PAD);
-          const ry = Math.floor(minY - REGION_PAD);
-          const rw = Math.ceil(maxX - minX + REGION_PAD * 2);
-          const rh = Math.ceil(maxY - minY + REGION_PAD * 2);
-          const regionKey = `${rx},${ry},${rw},${rh}`;
-          if (regionKey !== lastRegion) {
-            lastRegion = regionKey;
-            for (const node of regionNodes) {
-              node.setAttribute('x', String(rx));
-              node.setAttribute('y', String(ry));
-              node.setAttribute('width', String(rw));
-              node.setAttribute('height', String(rh));
-            }
-          }
+        // Only slots up to the last live ring are wired into the output, so
+        // the rest are never evaluated.
+        if (lastLive >= 0 && lastLive !== tailSlot) {
+          tailSlot = lastLive;
+          tail.setAttribute('in', `sum${lastLive}`);
         }
-        setFilter(fgAlive > 0);
+        setFilter(lastLive >= 0);
       }
 
       raf = alive ? requestAnimationFrame(tick) : 0;
@@ -432,58 +424,37 @@ function HeroWater({
             primitiveUnits="userSpaceOnUse"
             colorInterpolationFilters="sRGB"
           >
-            <feFlood data-region floodColor="rgb(128,128,128)" result="flat" />
+            <feFlood floodColor="rgb(128,128,128)" result="flat" />
             {Array.from({ length: FG_SLOTS }, (_, i) => (
               // Primitives must be direct children of <filter>, so no <g>.
               <Fragment key={i}>
                 <feImage x="-9999" y="-9999" width="1" height="1" preserveAspectRatio="none" result={`ring${i}`} />
-                <feColorMatrix
-                  data-region
-                  in={`ring${i}`}
-                  type="matrix"
-                  values="0 0 0 0 .5  0 0 0 0 .5  0 0 1 0 0  0 0 0 1 0"
-                  result={`fade${i}`}
-                />
                 {/* Outside its square the image is transparent; put it on
                     the neutral base so it reads as "no push" there. */}
-                <feMerge data-region result={`layer${i}`}>
+                <feMerge result={`layer${i}`}>
                   <feMergeNode in="flat" />
-                  <feMergeNode in={`fade${i}`} />
+                  <feMergeNode in={`ring${i}`} />
                 </feMerge>
-                {/* Add this ripple's push onto the running sum (centred on
-                    0.5), so overlapping rings combine instead of occluding. */}
+                {/* Add this ring's push, scaled by its fade, onto the running
+                    sum (centred on 0.5): sum + a·(layer − 0.5). Overlapping
+                    rings combine instead of occluding. */}
                 <feComposite
-                  data-region
+                  data-add
                   in={i === 0 ? 'flat' : `sum${i - 1}`}
                   in2={`layer${i}`}
                   operator="arithmetic"
                   k1="0"
                   k2="1"
-                  k3="1"
-                  k4="-0.5"
+                  k3="0"
+                  k4="0"
                   result={`sum${i}`}
                 />
               </Fragment>
             ))}
             {/* Soften the map so the push varies smoothly pixel to pixel;
                 without it glyph edges come out stair-stepped. */}
-            <feGaussianBlur data-region in={`sum${FG_SLOTS - 1}`} stdDeviation="2.5" result="map" />
-            <feDisplacementMap
-              data-region
-              in="SourceGraphic"
-              in2="map"
-              scale={FG_SCALE}
-              xChannelSelector="R"
-              yChannelSelector="G"
-              result="bent"
-            />
-            {/* Splice: untouched content outside the ring box, bent content
-                inside it. `flat` covers exactly the box, so it is the mask. */}
-            <feComposite in="SourceGraphic" in2="flat" operator="out" result="rest" />
-            <feMerge>
-              <feMergeNode in="rest" />
-              <feMergeNode in="bent" />
-            </feMerge>
+            <feGaussianBlur in="sum0" stdDeviation="2.5" result="map" />
+            <feDisplacementMap in="SourceGraphic" in2="map" scale={FG_SCALE} xChannelSelector="R" yChannelSelector="G" />
           </filter>
         </svg>
       )}

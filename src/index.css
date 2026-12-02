@@ -1120,6 +1120,47 @@ html:not(.has-water-cursor) .water-layer { display: none; }
   will-change: transform, opacity;
 }
 
+/* Over running text the ring steps aside instead of covering words. */
+.water-cursor[data-state='read'] .water-cursor-ring { transform: scale(.45); background: transparent; animation: none; }
+/* Locked: the brackets take over; the ring recedes to a faint marker. */
+.water-cursor[data-state='locked'] .water-cursor-ring { transform: scale(.38); opacity: .55; animation: none; }
+
+/* ---- focus bracket: register marks that frame the target ---- */
+.water-focus {
+  position: fixed; z-index: 9999; inset: 0 auto auto 0; width: 0; height: 0;
+  pointer-events: none;
+  mix-blend-mode: difference;
+  opacity: 0; transition: opacity .18s;
+}
+html:not(.has-water-cursor) .water-focus { display: none; }
+.water-focus[data-visible='true'][data-on='true'] { opacity: 1; transition-duration: .12s; }
+.water-focus i,
+.water-focus span {
+  position: absolute; left: 0; top: 0;
+  will-change: transform;
+  transition: transform .42s cubic-bezier(.16, 1, .3, 1), translate .18s cubic-bezier(.16, 1, .3, 1);
+}
+.water-focus i { width: 10px; height: 10px; border: 0 solid #fff; }
+.water-focus-tl { border-top-width: 1.5px !important; border-left-width: 1.5px !important; }
+.water-focus-tr { border-top-width: 1.5px !important; border-right-width: 1.5px !important; }
+.water-focus-bl { border-bottom-width: 1.5px !important; border-left-width: 1.5px !important; }
+.water-focus-br { border-bottom-width: 1.5px !important; border-right-width: 1.5px !important; }
+.water-focus span {
+  color: #fff; white-space: nowrap;
+  font: 500 9px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase;
+  opacity: 0; transition: transform .42s cubic-bezier(.16, 1, .3, 1), opacity .2s .08s;
+}
+.water-focus[data-on='true'][data-label='true'] span { opacity: 1; }
+/* Rigid tracking while the page scrolls under a locked target, and for the
+   instant reset before a lock starts from the pointer. */
+.water-focus[data-snap='true'] i,
+.water-focus[data-snap='true'] span { transition: none; }
+/* Press: the frame closes in a touch, like a shutter. */
+.water-focus[data-pressed='true'] .water-focus-tl { translate: 3px 3px; }
+.water-focus[data-pressed='true'] .water-focus-tr { translate: -3px 3px; }
+.water-focus[data-pressed='true'] .water-focus-bl { translate: 3px -3px; }
+.water-focus[data-pressed='true'] .water-focus-br { translate: -3px -3px; }
+
 @media (prefers-reduced-motion: reduce) {
   .water-cursor-ring { animation: none; }
 }

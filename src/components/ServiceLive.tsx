@@ -219,6 +219,7 @@ export function ServiceBuilder() {
               key={node.id}
               type="button"
               className="builder-node"
+              data-cursor="Drag"
               data-on={live}
               aria-pressed={live}
               style={{ left: `${node.x}%`, top: `${node.y}%` }}
