@@ -328,8 +328,8 @@ function About() {
 
       <div className="about-grid">
         <div className="about-story">
-          <ScrollWords text="I work where business questions become technical decisions. I listen for what a customer actually needs, then map it to practical cloud, data and AI solutions." />
-          <ScrollWords text="I carry that thinking into demos, scoping, enablement and code — from executive conversations to hands-on delivery with React, TypeScript, Laravel and AWS." />
+          <ScrollWords text="Most projects stall in the gap between what the business needs and what actually gets built. That gap is where I work." />
+          <ScrollWords text="I sit in on the discovery call, turn what I hear into a clear scope and cost, and then stay on to build it. Nothing gets lost in the handover." />
         </div>
         {/* Sticky stays outside the Aperture: the reveal adds a wrapper whose
             height equals its content, which would leave a sticky child no room
