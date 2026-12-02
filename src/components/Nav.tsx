@@ -6,7 +6,7 @@ const chapters = [
   ['About', 'about'],
   ['What I do', 'services'],
   ['Work', 'work'],
-  ['Builds', 'capabilities'],
+  ['Range', 'capabilities'],
   ['Journey', 'experience'],
   ['Toolkit', 'skills'],
   ['Credentials', 'certifications'],
@@ -48,7 +48,7 @@ export default function Nav() {
       </a>
       <div className="chapter-indicator" aria-live="polite">
         <span>Now viewing</span>
-        <strong>{active === 'home' ? 'Introduction' : active}</strong>
+        <strong>{active === 'home' ? 'Introduction' : chapters.find(([, id]) => id === active)?.[0] ?? active}</strong>
       </div>
       <nav className="desktop-nav" aria-label="Main navigation">
         {chapters.slice(0, 4).map(([label, id]) => (

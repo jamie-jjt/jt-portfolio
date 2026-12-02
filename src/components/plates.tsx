@@ -11,9 +11,8 @@
  * on the site. Every plate is aria-hidden: the information it illustrates is
  * always present as real text beside it.
  */
-import { useRef, type RefObject } from 'react';
-import { motion, useScroll, useSpring, useTransform } from 'motion/react';
-import { spring, usePathPulse, usePlateDraw } from './kinetics';
+import { useRef } from 'react';
+import { usePathPulse, usePlateDraw } from './kinetics';
 import type { Shape } from './plate-data';
 
 /* ------------------------------------------------------------------ */
@@ -251,50 +250,3 @@ export function CredentialSeal({
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* 08 / Contact — the aperture that closes the page                    */
-/* ------------------------------------------------------------------ */
-
-/**
- * Six blades drawn as one static plate, then scaled and counter-rotated from
- * scroll progress on the SVG element itself — one transform, one compositor
- * layer. It is the bookend to the hero shutter: the page opens through an
- * aperture and closes through one.
- */
-export function ApertureIris({ targetRef }: { targetRef: RefObject<HTMLElement | null> }) {
-  const { scrollYProgress } = useScroll({ target: targetRef, offset: ['start 0.9', 'end end'] });
-  const smooth = useSpring(scrollYProgress, spring.rail);
-  const scale = useTransform(smooth, [0, 1], [0.72, 1.18]);
-  const rotate = useTransform(smooth, [0, 1], [-18, 10]);
-  const opacity = useTransform(smooth, [0, 0.35, 1], [0.25, 0.7, 0.9]);
-
-  const blades = Array.from({ length: 6 }, (_, i) => {
-    const angle = (i * 60 * Math.PI) / 180;
-    const next = ((i + 1) * 60 * Math.PI) / 180;
-    const R = 150;
-    const r = 56;
-    const x1 = 160 + Math.cos(angle) * R;
-    const y1 = 160 + Math.sin(angle) * R;
-    const x2 = 160 + Math.cos(next) * R;
-    const y2 = 160 + Math.sin(next) * R;
-    const x3 = 160 + Math.cos(next) * r;
-    const y3 = 160 + Math.sin(next) * r;
-    return `M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}L${x3.toFixed(1)} ${y3.toFixed(1)}Z`;
-  });
-
-  return (
-    <motion.svg
-      className="plate iris"
-      viewBox="0 0 320 320"
-      style={{ scale, rotate, opacity }}
-      aria-hidden="true"
-      focusable="false"
-    >
-      {blades.map((blade, index) => (
-        <path key={index} className="iris-blade" d={blade} />
-      ))}
-      <circle className="iris-ring" cx="160" cy="160" r="56" />
-      <circle className="iris-ring" cx="160" cy="160" r="150" />
-    </motion.svg>
-  );
-}

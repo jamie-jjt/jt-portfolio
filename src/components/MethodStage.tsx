@@ -28,27 +28,27 @@ type Move = {
 const MOVES: Move[] = [
   {
     title: 'Listen',
-    body: 'Sit in the discovery call and hear the business outcome underneath the feature request.',
-    cue: 'Six voices in the room, one outcome underneath',
-    figure: 'Many voices, one signal',
-    readout: '6 voices · 1 outcome',
-    legend: ['Voices', 'Outcome'],
+    body: 'I start with discovery. I talk to the business and technical teams to find the real goal behind the request, not just the feature they asked for.',
+    cue: 'Many requests, one real business goal',
+    figure: 'Finding the real goal',
+    readout: 'Discovery · requirements',
+    legend: ['Requests', 'Business goal'],
   },
   {
-    title: 'Translate',
-    body: 'Turn that outcome into an architecture, a scope and a number somebody can sign off.',
-    cue: 'The voices settle into tiers, the outcome becomes the top one',
-    figure: 'Signal, structured',
-    readout: '4 tiers · 40 × 40 lattice',
-    legend: ['Tiers', 'Outcome'],
+    title: 'Design',
+    body: 'I map that goal to the right cloud, data and AI services, then turn it into a clear scope, architecture and cost estimate the customer can approve.',
+    cue: 'The requests become a plan, with the goal at the top',
+    figure: 'Goal, turned into a plan',
+    readout: 'Architecture · scope · BOM',
+    legend: ['Plan', 'Business goal'],
   },
   {
     title: 'Build',
-    body: 'Stay on past the handover and ship the thing, from front end and API to cloud and all.',
-    cue: 'Tiers become modules, the outcome becomes the release',
-    figure: 'Structure, delivered',
-    readout: '4 tiers · assembled',
-    legend: ['Modules', 'Release'],
+    body: 'I stay through delivery: demos and proofs of concept, enablement for the team, and hands-on builds across web, cloud and data.',
+    cue: 'The plan becomes working software',
+    figure: 'Plan, delivered',
+    readout: 'Demo · enablement · build',
+    legend: ['Components', 'Release'],
   },
 ];
 
@@ -154,7 +154,7 @@ export function MethodStage() {
           <div className="method-register">
             <span>How I work</span>
             <span className="method-rule" aria-hidden="true" />
-            <span>Three moves, in order</span>
+            <span>Three steps, in order</span>
           </div>
 
           <ol className="method-track">

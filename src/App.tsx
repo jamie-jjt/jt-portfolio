@@ -2,7 +2,6 @@ import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import {
   motion,
   useInView,
-  useMotionValueEvent,
   useReducedMotion,
   useScroll,
   useTransform,
@@ -23,29 +22,21 @@ import {
 } from './components/kinetic';
 import { dur, ease, parseMetrics, prefetchAnime, useTabRail } from './components/kinetics';
 import { Glyph, type GlyphName } from './components/Glyph';
-import {
-  IdentityPlate,
-  Plate,
-} from './components/plates';
-import {
-  CAPABILITY_VIEWBOX,
-  WORK_VIEWBOX,
-  capabilityPlates,
-  workBlueprint,
-} from './components/plate-data';
+import { IdentityPlate } from './components/plates';
 import { ServiceVisual } from './components/ServiceVisuals';
 import { SkillRack } from './components/SkillRack';
 import { CredentialWallet } from './components/CredentialWallet';
 import { MethodStage } from './components/MethodStage';
 import { Contact } from './components/ContactSection';
+import { Seam } from './components/Seam';
+import { Builds } from './components/RangeSection';
+import { Work } from './components/WorkSection';
 import {
-  capabilities,
   certifications,
   experience,
   services,
   skillGroups,
   training,
-  workFeatures,
 } from './data';
 
 /* The shader is the heaviest thing on the page, so it is not in the initial
@@ -56,7 +47,6 @@ const HERO_COLORS = ['#F7FBFF', '#DCEEFF', '#0067FF', '#0757D9', '#A9D6FF'];
 
 /** One icon per service, in data order. */
 const SERVICE_GLYPHS: GlyphName[] = ['scope', 'map', 'demo', 'enable', 'bom', 'gtm', 'build'];
-const CAPABILITY_GLYPHS: GlyphName[] = ['convert', 'dial', 'track', 'chart', 'cart', 'loop', 'queue'];
 const JOURNEY_GLYPHS: GlyphName[] = ['signal', 'terminal', 'shield'];
 
 /**
@@ -443,316 +433,6 @@ function Services() {
 }
 
 /* ================================================================== */
-/* 03 / Work                                                           */
-/* ================================================================== */
-
-const SCENES = ['Overview', 'Impact', 'Contribution', 'Stack'] as const;
-const WORK_FIGURE = '$14M';
-const WORK_STACK = [
-  'React',
-  'TypeScript',
-  'React Router',
-  'Tailwind CSS',
-  'PHP / Laravel',
-  'MongoDB',
-  'AWS',
-];
-
-function Work() {
-  const ref = useRef<HTMLElement>(null);
-  const [scene, setScene] = useState(0);
-  const reduceMotion = useReducedMotion();
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end end'] });
-  const trackX = useTransform(scrollYProgress, [0, 1], ['0%', '-75%']);
-  const meter = useTransform(scrollYProgress, [0, 1], ['0%', '100%']);
-
-  useMotionValueEvent(scrollYProgress, 'change', (value) => {
-    setScene(Math.min(SCENES.length - 1, Math.max(0, Math.floor(value * SCENES.length))));
-  });
-
-  // Each panel irises open when its scene is live and shuts when it is not.
-  const panelState = (index: number) =>
-    reduceMotion
-      ? { opacity: 1 }
-      : scene === index
-        ? { clipPath: 'inset(0% 0% 0% 0%)', opacity: 1 }
-        : { clipPath: 'inset(32% 0% 32% 0%)', opacity: 0.25 };
-
-  return (
-    <section id="work" className="work-section" ref={ref}>
-      {/* Scene anchors, parked at the centre of each scene's scroll band.
-          The jump buttons are real links so they route through the same Lenis
-          handler as every other anchor — programmatic window.scrollTo loses a
-          fight with Lenis's own rAF loop, and lands nowhere near the target.
-          Being anchors also makes each scene deep-linkable. */}
-      {SCENES.map((label, index) => (
-        <i
-          key={label}
-          id={`work-scene-${index + 1}`}
-          className="work-anchor"
-          style={{ top: `calc((100% - 100vh) * ${(index + 0.5) / SCENES.length})` }}
-          aria-hidden="true"
-        />
-      ))}
-      <div className="work-sticky">
-        <div className="work-topline">
-          <span>03 / Selected work</span>
-          <span className="work-topline-title">Cloud Service Fulfillment Platform</span>
-          <span>
-            Scene {String(scene + 1).padStart(2, '0')} / {String(SCENES.length).padStart(2, '0')}
-          </span>
-        </div>
-
-        <div className="work-progress">
-          <motion.i style={{ width: meter }} />
-        </div>
-
-        <nav className="work-scenes" aria-label="Work scenes">
-          {SCENES.map((label, index) => (
-            <a
-              key={label}
-              href={`#work-scene-${index + 1}`}
-              aria-current={scene === index ? 'step' : undefined}
-            >
-              <span>{String(index + 1).padStart(2, '0')}</span>
-              {label}
-            </a>
-          ))}
-        </nav>
-
-        <motion.div className="work-track" style={{ x: trackX }}>
-          {/* 01 — overview */}
-          <article className="work-panel work-overview">
-            <motion.div
-              className="work-panel-inner"
-              animate={panelState(0)}
-              transition={{ duration: dur.slow, ease: ease.aperture }}
-            >
-              <div className="work-copy">
-                <span className="work-kicker">Public Sector · 2026</span>
-                <h3>
-                  <MaskLines lines={[<>Cloud Service</>, <em key="e">Fulfillment Platform</em>]} />
-                </h3>
-                <p className="work-role">Full-Stack Engineer &amp; Solution Analyst</p>
-                <p className="work-summary">
-                  An enterprise cloud platform for a public-sector engagement. I contributed
-                  across the stack, focusing on the core business-logic workflows that power it.
-                </p>
-              </div>
-              <div className="work-blueprint">
-                <Plate shapes={workBlueprint} viewBox={WORK_VIEWBOX} pulse />
-                <span className="work-fig">Fig. 03.01 — request to fulfilment</span>
-              </div>
-            </motion.div>
-          </article>
-
-          {/* 02 — impact */}
-          <article className="work-panel work-impact">
-            <motion.div
-              className="work-panel-inner"
-              animate={panelState(1)}
-              transition={{ duration: dur.slow, ease: ease.aperture }}
-            >
-              <div className="impact-number">
-                <span className="work-kicker">Forecasted first-year revenue</span>
-                <strong className="impact-figure">
-                  <span className="sr-only">14 million US dollars</span>
-                  {WORK_FIGURE.split('').map((character, index) => (
-                    <span className="char-mask" key={`${character}-${index}`} aria-hidden="true">
-                      <motion.span
-                        animate={
-                          reduceMotion
-                            ? { opacity: scene >= 1 ? 1 : 0 }
-                            : { y: scene >= 1 ? '0%' : '115%' }
-                        }
-                        transition={{ duration: dur.slow, delay: index * 0.07, ease: ease.settle }}
-                      >
-                        {character}
-                      </motion.span>
-                    </span>
-                  ))}
-                </strong>
-                <p>The value this platform is projected to unlock in year one.</p>
-              </div>
-              <dl className="impact-stack">
-                {[
-                  ['End-to-end', 'Core workflows delivered'],
-                  ['Full-stack', 'Frontend & backend'],
-                  ['AWS', 'Cloud-deployed & live'],
-                ].map(([value, label]) => (
-                  <div key={value}>
-                    <dt>{value}</dt>
-                    <dd>{label}</dd>
-                  </div>
-                ))}
-              </dl>
-            </motion.div>
-          </article>
-
-          {/* 03 — contribution */}
-          <article className="work-panel work-features">
-            <motion.div
-              className="work-panel-inner"
-              animate={panelState(2)}
-              transition={{ duration: dur.slow, ease: ease.aperture }}
-            >
-              <div className="feature-intro">
-                <span className="work-kicker">Contribution map</span>
-                <h3>
-                  <MaskLines lines={[<>What moved</>, <>through my hands.</>]} />
-                </h3>
-              </div>
-              <div className="feature-grid">
-                {workFeatures.map((feature) => (
-                  <div key={feature.no} className="feature-cell">
-                    <span>{feature.no}</span>
-                    <h4>{feature.title}</h4>
-                    <p>{feature.body}</p>
-                  </div>
-                ))}
-              </div>
-            </motion.div>
-          </article>
-
-          {/* 04 — stack */}
-          <article className="work-panel work-stack-panel">
-            <motion.div
-              className="work-panel-inner"
-              animate={panelState(3)}
-              transition={{ duration: dur.slow, ease: ease.aperture }}
-            >
-              <span className="work-kicker">Built across the stack</span>
-              <ul className="stack-list">
-                {WORK_STACK.map((item, index) => (
-                  <li key={item}>
-                    <motion.span
-                      animate={
-                        reduceMotion
-                          ? { opacity: scene === 3 ? 1 : 0.3 }
-                          : {
-                              clipPath:
-                                scene === 3 ? 'inset(0% 0% 0% 0%)' : 'inset(0% 100% 0% 0%)',
-                            }
-                      }
-                      transition={{
-                        duration: dur.base,
-                        delay: scene === 3 ? index * 0.07 : 0,
-                        ease: ease.aperture,
-                      }}
-                    >
-                      {item}
-                    </motion.span>
-                  </li>
-                ))}
-              </ul>
-              <p className="work-end">
-                <span>One platform</span>
-                <i aria-hidden="true" />
-                <span>Seven technologies</span>
-                <i aria-hidden="true" />
-                <span>End-to-end delivery</span>
-              </p>
-            </motion.div>
-          </article>
-        </motion.div>
-
-        <p className="work-hint">
-          Vertical scroll / horizontal story
-          <Glyph name="arrow" size={14} />
-        </p>
-      </div>
-    </section>
-  );
-}
-
-/* ================================================================== */
-/* 04 / Capabilities                                                   */
-/* ================================================================== */
-
-function Capabilities() {
-  const ref = useRef<HTMLElement>(null);
-  const [active, setActive] = useState(0);
-  const current = capabilities[active];
-  const tabs = useTabRail({
-    id: 'capability',
-    label: 'Projects and capabilities',
-    count: capabilities.length,
-    active,
-    onChange: setActive,
-    orientation: 'vertical',
-  });
-
-  return (
-    <section id="capabilities" className="chapter capabilities-section" ref={ref}>
-      <Rail targetRef={ref} />
-      <PlateHead
-        number="04"
-        label="Projects & capabilities"
-        plate="Plate 04"
-        title={[<>Side projects and</>, <>what I can <em>build.</em></>]}
-      />
-
-      <Aperture mode="shutter" className="specimen" amount={0.15}>
-        <div className="specimen-rail" {...tabs.railProps}>
-          {capabilities.map((capability, index) => (
-            <button key={capability.label} className="specimen-tab" {...tabs.tabProps(index)}>
-              <span className="specimen-tab-no">{String(index + 1).padStart(2, '0')}</span>
-              <Glyph name={CAPABILITY_GLYPHS[index]} size={28} active={index === active} />
-              <strong>{capability.label}</strong>
-              <span
-                className={`specimen-tab-kind kind-${capability.kind.split(' ')[0].toLowerCase()}`}
-              >
-                {capability.kind.split(' ')[0]}
-              </span>
-            </button>
-          ))}
-        </div>
-
-        <div className="specimen-panel" {...tabs.panelProps}>
-          <Swap swapKey={active} mode="curtain" className="specimen-swap">
-            <figure className="specimen-visual">
-              <Plate
-                shapes={capabilityPlates[active]}
-                viewBox={CAPABILITY_VIEWBOX}
-                replayKey={active}
-                pulse
-              />
-              <figcaption>
-                Fig. 04.{String(active + 1).padStart(2, '0')} — {current.label}
-              </figcaption>
-            </figure>
-            <div className="specimen-copy">
-              <span className={`specimen-kind kind-${current.kind.split(' ')[0].toLowerCase()}`}>
-                <i aria-hidden="true" />
-                {current.kind}
-              </span>
-              <h3>{current.label}</h3>
-              <p>{current.description}</p>
-              <ul className="tag-row">
-                {current.tags.map((tag) => (
-                  <li key={tag}>{tag}</li>
-                ))}
-              </ul>
-              {'link' in current && current.link && (
-                <a
-                  className="specimen-link"
-                  href={current.link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  View project
-                  <Glyph name="arrow" size={16} />
-                </a>
-              )}
-            </div>
-          </Swap>
-        </div>
-      </Aperture>
-    </section>
-  );
-}
-
-/* ================================================================== */
 /* 05 / Experience                                                     */
 /* ================================================================== */
 
@@ -922,12 +602,17 @@ function App() {
         <Hero ready={ready} />
         <About />
         <Services />
+        <Seam behind="var(--paper)" />
         <Work />
-        <Capabilities />
+        <Seam behind="var(--ink)" />
+        <Builds />
         <Experience />
+        <Seam behind="var(--ice)" />
         <Skills />
+        <Seam behind="#0c1321" />
         <Certifications />
       </main>
+      <Seam behind="var(--ice)" />
       <Contact />
     </SmoothScroll>
   );

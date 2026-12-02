@@ -43,90 +43,116 @@ export const services = [
   },
 ] as const;
 
-export const workFeatures = [
-  {
-    no: '01',
-    title: 'Core Business Logic',
-    body: 'Built key end-to-end workflows connecting user requests, approvals, and downstream processing across the platform.',
-  },
-  {
-    no: '02',
-    title: 'Pricing & Computation',
-    body: 'Developed pricing and computation logic with multi-currency support and rule-based calculations.',
-  },
-  {
-    no: '03',
-    title: 'Data Processing',
-    body: 'Built server-side data parsing and preview flows that turn uploaded files into structured, usable data.',
-  },
-  {
-    no: '04',
-    title: 'Full-Stack Delivery',
-    body: 'Shipped features across the stack — React/TypeScript interfaces backed by a Laravel API — with reusable, accessible UI.',
-  },
-] as const;
+export type BuildDomain = {
+  id: string;
+  title: string;
+  blurb: string;
+  tags: string[];
+  /** Real things that live in this domain. No href when the repo is private. */
+  built: { label: string; href?: string }[];
+  /** The front page on the carousel card: its product name, and whether it is a real build. */
+  page: { name: string; real: boolean };
+  /** The three beats of the demo that runs on hover, and how long each one holds (ms). */
+  steps: [string, string, string];
+  times: [number, number, number];
+};
 
-export const capabilities = [
+/** The range of things I can build. Real work is attached where it exists, and only there. */
+export const buildDomains: BuildDomain[] = [
   {
-    kind: 'Real project',
-    label: 'Graviton Converter',
-    description:
-      'A full-stack tool that migrates x86/x64 projects to AWS Graviton (ARM64) — scans code, auto-resolves compatibility, rewrites assembly, and validates builds via Docker.',
-    tags: ['React', 'TypeScript', 'Node', 'Docker', 'AWS'],
-    link: 'https://github.com/jamie-jjt/graviton-converter',
-    mark: 'x86 → ARM64',
+    id: 'games',
+    title: 'Games',
+    blurb:
+      'Browser games and interactive play: game loops, collisions, scoring and the feel that keeps people coming back.',
+    tags: ['Game loop', 'Canvas', 'Audio'],
+    built: [
+      { label: 'Spin the Wheel', href: 'https://jamie-jjt.github.io/spinning-wheel/' },
+      { label: 'Chess', href: 'https://jamie-jjt.github.io/chess/' },
+    ],
+    page: { name: 'Prize Wheel', real: true },
+    steps: ['Spin', 'Slow down', 'Win'],
+    times: [1500, 1700, 2600],
   },
   {
-    kind: 'Real project',
-    label: 'Spin the Wheel',
-    description:
-      'A customizable prize wheel with a weighted-selection engine, segment editor, confetti, and sound — made for event giveaways and raffles.',
-    tags: ['JavaScript', 'Weighted engine', 'Canvas'],
-    link: 'https://github.com/jamie-jjt/spinning-wheel',
-    mark: '360°',
+    id: 'architecture',
+    title: 'Architecture',
+    blurb:
+      'Systems drawn before they are built: services, queues and data stores that fit the load and the budget.',
+    tags: ['Cloud', 'Integration', 'Cost'],
+    built: [{ label: 'AWS Pricing Engine', href: 'https://github.com/jamie-jjt/aws-pricing-engine' }],
+    page: { name: 'Pricing Engine', real: true },
+    steps: ['Route', 'Switch region', 'Save'],
+    times: [1700, 1700, 2600],
   },
   {
-    kind: 'Live project',
-    label: 'DevPath',
-    description:
-      'An interactive learning platform that takes IT/CS students from zero to DevOps-ready — 12 tracks, 100+ lessons, and in-browser code runners for JavaScript, Python, SQL, and HTML.',
-    tags: ['Next.js', 'TypeScript', 'Monaco', 'Pyodide (WASM)'],
-    link: 'https://jamie-jjt.github.io/dev-path/',
-    mark: '12 / 100+',
+    id: 'business',
+    title: 'Business apps',
+    blurb:
+      'Workflow tools and internal apps: request queues, approvals, roles and the operational glue a business runs on.',
+    tags: ['Workflows', 'Roles', 'Admin'],
+    built: [
+      { label: 'Fulfillment platform', href: '#work' },
+      { label: 'SAS Battlecards', href: 'https://jamie-jjt.github.io/sas-battlecards/' },
+    ],
+    page: { name: 'SAS Battle Cards', real: true },
+    steps: ['Search', 'Match', 'Prep'],
+    times: [1500, 1300, 2800],
   },
   {
-    kind: 'Capability',
-    label: 'Dashboards',
-    description:
-      'Analytics dashboards with charts, KPIs, and real-time data — turning numbers into interfaces people can act on.',
-    tags: ['React', 'Charts', 'Real-time'],
-    mark: '↗ KPI',
+    id: 'dashboards',
+    title: 'Dashboards',
+    blurb: 'Numbers turned into interfaces people act on: KPIs, charts and live data.',
+    tags: ['KPIs', 'Charts', 'Real-time'],
+    built: [],
+    page: { name: 'Pulse', real: false },
+    steps: ['Filter', 'Redraw', 'Flag'],
+    times: [1100, 1700, 2600],
   },
   {
-    kind: 'Capability',
-    label: 'E-commerce',
-    description:
-      'Storefronts, catalogs, carts, and checkout — clean, fast shopping experiences from browse to buy.',
-    tags: ['Storefront', 'Checkout', 'Payments'],
-    mark: 'BUY / 01',
+    id: 'commerce',
+    title: 'E-commerce',
+    blurb: 'Catalogs, carts and checkout: fast, clear shopping from browse to buy.',
+    tags: ['Catalog', 'Cart', 'Checkout'],
+    built: [{ label: 'Hearth' }],
+    page: { name: 'Hearth', real: true },
+    steps: ['Add', 'Bag', 'Paid'],
+    times: [1300, 1600, 2600],
   },
   {
-    kind: 'Capability',
-    label: 'Games',
-    description:
-      'Browser games and interactive experiences — animation, game loops, scoring, and the fun that keeps people engaged.',
-    tags: ['Game loop', 'Animation', 'Canvas'],
-    mark: 'PLAY ▶',
+    id: 'learning',
+    title: 'Learning',
+    blurb:
+      'Platforms that teach: lessons, in-browser code runners and progress people can see.',
+    tags: ['Lessons', 'Code runners', 'Progress'],
+    built: [{ label: 'DevPath' }],
+    page: { name: 'DevPath', real: true },
+    steps: ['Write', 'Run', 'Pass'],
+    times: [1500, 1300, 2600],
   },
   {
-    kind: 'Capability',
-    label: 'Business Apps',
-    description:
-      'Internal tools and workflow apps — approval queues, role-based access, and the operational glue businesses run on.',
-    tags: ['Workflows', 'RBAC', 'Admin'],
-    mark: 'REQ → OK',
+    id: 'devtools',
+    title: 'Dev tools',
+    blurb: 'Tools that remove tedious engineering work: scan, convert, validate and ship.',
+    tags: ['Automation', 'Conversion', 'Validation'],
+    built: [
+      { label: 'Graviton Converter', href: 'https://github.com/jamie-jjt/graviton-converter' },
+      { label: 'Kiro agents', href: 'https://github.com/jamie-jjt/kiro-agents' },
+    ],
+    page: { name: 'Graviton Converter', real: true },
+    steps: ['Scan', 'Rewrite', 'Validate'],
+    times: [1400, 1600, 2600],
   },
-] as const;
+  {
+    id: 'data',
+    title: 'Data & AI',
+    blurb: 'Raw data into answers: pipelines, models and clear outputs a team can use.',
+    tags: ['Pipelines', 'Analytics', 'AI'],
+    built: [],
+    page: { name: 'Signal', real: false },
+    steps: ['Load', 'Cluster', 'Insight'],
+    times: [1100, 1900, 2800],
+  },
+];
 
 export const experience = [
   {
