@@ -17,7 +17,7 @@ import { dur, ease } from './kinetics';
  * platform as you scroll: request, pricing, approval, the workload file,
  * fulfillment. Each station is one of the things I built, and the card on
  * the right shows that code doing its job. The last station multiplies the
- * one request into many and lands on the forecast.
+ * one request into many.
  *
  * Everything on the card is sample data: no real agency, contract or screen.
  */
@@ -100,11 +100,11 @@ const STATIONS: Station[] = [
     mine: 'Provisioning hand-off',
   },
   {
-    label: 'Scale',
+    label: 'Result',
     status: 'Fulfilled',
-    kicker: 'Forecasted first-year revenue',
-    title: null,
-    body: 'Now repeat that across agencies. This is the value the platform is projected to unlock in its first year.',
+    kicker: '06 · Fulfilled',
+    title: 'Request fulfilled.',
+    body: 'One of many requests the platform handles. These are the tools I worked with on it.',
     tools: ['React', 'TypeScript', 'React Router', 'Tailwind CSS', 'PHP / Laravel', 'MongoDB', 'AWS'],
     mine: '',
   },
@@ -379,13 +379,7 @@ export function Work() {
             transition={{ duration: dur.base, ease: ease.settle }}
           >
             <span className="work-kicker">{station.kicker}</span>
-            {phase === SCALE ? (
-              <strong className="tr-figure">
-                $14M<small>forecast</small>
-              </strong>
-            ) : (
-              <h3>{station.title}</h3>
-            )}
+            <h3>{station.title}</h3>
             <p>{station.body}</p>
             <div className="tr-tools">
               <span>{phase === SCALE ? 'Built with' : 'My code here'}</span>
