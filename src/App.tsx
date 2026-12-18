@@ -9,7 +9,8 @@ import {
 import Nav from './components/Nav';
 import Preloader from './components/Preloader';
 import WaterCursor from './components/WaterCursor';
-import { ScrollWords, SmoothScroll } from './components/motion';
+import { SmoothScroll } from './components/motion';
+import { AboutStatement } from './components/AboutStatement';
 import {
   Aperture,
   Converge,
@@ -328,8 +329,7 @@ function About() {
 
       <div className="about-grid">
         <div className="about-story">
-          <ScrollWords text="Most projects stall in the gap between what the business needs and what actually gets built. That gap is where I work." />
-          <ScrollWords text="I sit in on the discovery call, turn what I hear into a clear scope and cost, and then stay on to build it. Nothing gets lost in the handover." />
+          <AboutStatement />
         </div>
         {/* Sticky stays outside the Aperture: the reveal adds a wrapper whose
             height equals its content, which would leave a sticky child no room

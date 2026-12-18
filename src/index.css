@@ -573,6 +573,16 @@ main, footer { position: relative; z-index: 2; }
    readability problem. */
 .scroll-words { max-width: 30ch; margin: 0 0 var(--s6); font-family: var(--body); font-size: clamp(1.4rem, 2.8vw, 3rem); font-weight: 500; line-height: 1.26; letter-spacing: -.026em; }
 .scroll-word { display: inline-block; will-change: transform, opacity; }
+/* The statement is pinned while it plays, so each scroll moves it a little. */
+.sw-pin { min-height: 320vh; }
+.sw-pin-inner { position: sticky; top: 124px; }
+/* About statement: masked word rise, spreading gap, key-phrase underline. */
+.sw-mask { position: relative; display: inline-block; overflow: hidden; vertical-align: top; padding: 0 .05em .2em; margin: 0 -.05em -.2em; }
+.sw-word, .sw-free, .sw-gap { display: inline-block; will-change: transform, opacity; }
+.sw-letter { display: inline-block; color: var(--blue); }
+.sw-bar { position: absolute; left: .05em; right: .05em; bottom: .09em; height: .07em; background: var(--electric); transform-origin: left; }
+.sw-still-key, .sw-still-gap { color: var(--blue); }
+.sw-still-final { color: var(--blue); }
 
 .about-identity { position: sticky; top: 124px; }
 .identity-plate { background: var(--plate); box-shadow: 0 24px 60px rgba(7, 26, 61, .09); }
